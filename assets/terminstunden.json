@@ -1,0 +1,46 @@
+{
+  "Dortmund": {
+    "2026-12-01": {
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "11:30",
+        "14:00",
+        "17:00"
+      ]
+    }
+  },
+  "Bad Sassendorf": {
+    "2026-12-02": {
+      "starts": [
+        "08:30",
+        "11:30",
+        "13:00"
+      ],
+      "places": [
+        "Anröchte",
+        "Anröchte-Altenmellrich",
+        "Erwitte",
+        "Erwitte-Schallern",
+        "Erwitte-Norddorf",
+        "Erwitte-Böckum"
+      ]
+    }
+  },
+  "Recklinghausen-Süd": {
+    "2026-12-03": {
+      "starts": [
+        "17:00"
+      ]
+    },
+    "2026-12-04": {
+      "starts": [
+        "10:30",
+        "14:00",
+        "16:00",
+        "17:00"
+      ]
+    }
+  }
+}
