@@ -1,4 +1,4 @@
-const CACHE='nexentra-academy-login-2026-11-29-x';
+const CACHE='nexentra-academy-login-2026-11-29-teilnehmer';
 const scope=new URL(self.registration.scope);
 const index=new URL('index.html',scope);
 const files=['index.html','login.js','login.css','style.css','manifest.webmanifest','nexentra-x-180.png','nexentra-x-192.png','nexentra-x-512.png'];
