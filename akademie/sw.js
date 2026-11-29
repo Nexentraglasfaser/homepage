@@ -1,7 +1,7 @@
-const CACHE='nexentra-academy-login-2026-11-28-3';
+const CACHE='nexentra-academy-login-2026-11-29-x';
 const scope=new URL(self.registration.scope);
 const index=new URL('index.html',scope);
-const files=['index.html','login.js','login.css','style.css','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const files=['index.html','login.js','login.css','style.css','manifest.webmanifest','nexentra-x-180.png','nexentra-x-192.png','nexentra-x-512.png'];
 const paths=new Set(files.map(file=>new URL(file,scope).pathname));
 
 self.addEventListener('install',event=>{
