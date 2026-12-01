@@ -9,7 +9,7 @@ type Splice = Evidence & {
 type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
 export type ConnectionPlan = {
   project: string; reference: string; recordId?: string; officialReference?: string;
-  network?: Evidence & {code?: string; location?: string; locationStatus?: Evidence['status']};
+  network?: Evidence & {code?: string; location?: string; locationStatus?: Evidence['status']; locationSource?: string};
   cassette?: Cassette;
   splice?: Splice & {rows?: Splice[]};
 };
@@ -67,14 +67,17 @@ export function ConnectionDetails({record, compact = false}: {record: OperationR
   const network = plan?.network;
   const candidate = Boolean(network && !verified(network));
   const location = network ? (!network.location && locationForDistributor(record, network.code)) : distributorLocation(record);
+  const documentedSite = network?.location && network.locationStatus === 'verified' && network.locationSource?.trim();
   return <section aria-label="Anschlusstechnik" className="connection-plan">
     <div><h3>Netzverteiler</h3>
       {network ? <>
-        <p>{candidate && 'Vorläufig · '}{network.code || 'Kennung offen'}</p>
+        <p>{candidate && !documentedSite && 'Vorläufig · '}{network.code || 'Kennung offen'}</p>
+        {documentedSite && <small>{candidate ? 'Hauszuordnung vorläufig' : 'Hauszuordnung bestätigt'}</small>}
         {plan?.officialReference && <p>Anschluss {plan.officialReference}</p>}
-        <p>{network.location ? <>
+        <p>{documentedSite && <strong>Schrankstandort laut Plan<br/></strong>}{network.location ? <>
           {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && 'Vorläufiger Standort · '}
           {network.location}</> : location ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>
+        {documentedSite && <small>Quelle: {documentedSite}</small>}
         {!compact && <Source value={network}/>}
       </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
         {location && location !== 'Adresse nicht hinterlegt' ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>}

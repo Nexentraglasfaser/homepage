@@ -34,3 +34,14 @@ it('displays an older location only if the hint explicitly identifies the same d
   expect(html(r)).toContain('Standorthinweis aus Bestand · NVT 22 – Prüfweg 5');
   expect(html({...r,note:'NVT-Standort: NVT 23 – Prüfweg 5'})).not.toContain('Prüfweg 5');
 });
+it('shows verified cabinet location and source directly on tour cards for either house assignment', () => {
+  for (const status of ['verified','provisional'] as const) {
+    const network = {...plan.network, status, locationStatus:'verified' as const, locationSource:'Spleißplan Test · N5'};
+    const record = {...job, connectionPlan:{...plan,network}};
+    const card = renderToStaticMarkup(<ConnectionDetails record={record} compact/>);
+    expect(card).toContain(status === 'verified' ? 'Hauszuordnung bestätigt' : 'Hauszuordnung vorläufig');
+    expect(card).toContain('Schrankstandort laut Plan');
+    expect(card).toContain('Prüfweg 5');
+    expect(card).toContain('Quelle: Spleißplan Test · N5');
+  }
+});
