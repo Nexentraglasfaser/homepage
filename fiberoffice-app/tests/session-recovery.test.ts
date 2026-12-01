@@ -17,3 +17,15 @@ it('does not discard a snapshot when returning to an already signed-in tab',()=>
  expect(authIdentityChanged('SIGNED_IN','other','same')).toBe(true);
  expect(authIdentityChanged('SIGNED_OUT',undefined,'same')).toBe(true);
 });
+it('recognizes WebKit transport failures and keeps authorization failures distinct',async()=>{
+ const {temporaryConnectionFailure}=await import('../src/session-recovery');
+ for(const e of [new TypeError('Load failed'),{message:'TypeError: Failed to fetch'},{name:'AuthRetryableFetchError'}, {status:503},{code:'57014'}])expect(temporaryConnectionFailure(e)).toBe(true);
+ for(const e of [{code:'42501',message:'permission denied'}, {code:'refresh_token_not_found'}, new Error('Zugang gesperrt oder Anmeldung abgelaufen')])expect(temporaryConnectionFailure(e)).toBe(false);
+ expect(authIdentityChanged('TOKEN_REFRESHED','new','old')).toBe(true);
+});
+it('times out a stranded read and allows a subsequent attempt',async()=>{
+ const {boundedRead,temporaryConnectionFailure}=await import('../src/session-recovery');
+ const failure=await boundedRead(new Promise<never>(()=>{}),5).catch(e=>e);
+ expect(temporaryConnectionFailure(failure)).toBe(true);
+ expect(await boundedRead(Promise.resolve('ready'),50)).toBe('ready');
+});

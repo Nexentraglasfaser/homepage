@@ -8,7 +8,7 @@ let client:SupabaseClient|null=null;
 export const isLocal=()=>new URLSearchParams(location.search).get('workspace')==='local';
 export const operationsClient=singleFlightFactory(async()=>{
  if(client)return client;
- const r=await fetch(import.meta.env.VITE_STATIC_HOST==='true'?import.meta.env.BASE_URL+'config.json':'/api/config');const cfg=await r.json();if(!cfg.supabaseUrl||!cfg.supabaseKey)throw Error('Die Supabase-Verbindung wird noch eingerichtet. Kundendaten sind bis dahin nicht online verfügbar.');
+ const r=await fetch(import.meta.env.VITE_STATIC_HOST==='true'?import.meta.env.BASE_URL+'config.json':'/api/config',import.meta.env.VITE_INSTALLER_APP==='true'?{signal:AbortSignal.timeout(20000)}:undefined);const cfg=await r.json();if(!cfg.supabaseUrl||!cfg.supabaseKey)throw Error('Die Supabase-Verbindung wird noch eingerichtet. Kundendaten sind bis dahin nicht online verfügbar.');
  client=createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:import.meta.env.VITE_INSTALLER_APP==='true'?'fiber-installer-auth':'fiber-operations-auth'}});let identity:string|undefined;client.auth.onAuthStateChange((event,session)=>{const next=session?.user.id;if(authIdentityChanged(event,next,identity))snapshotSync.clear();identity=next;});return client;
 });
 const collections = ['ops_records','ops_files','ops_sources','ops_projects'] as const;
@@ -48,7 +48,7 @@ async function revision(client: SupabaseClient) {
 export async function operationApi(path:string,options?:RequestInit):Promise<any>{
  if(isLocal()&&path==='operations/sync')return {data:await operationApi('operations'),me:await operationApi('me')};
  if(isLocal()){const r=await fetch('/api/'+path,options),d=await r.json();if(!r.ok)throw Error(d.error||'Anfrage fehlgeschlagen');return d;}
- const c=await operationsClient();const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data;};
+ const c=await operationsClient();const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error,status}=await c.rpc(name,args);if(error)throw Object.assign(new Error(error.message),{code:error.code,status});return data;};
  const input=typeof options?.body==='string'?JSON.parse(options.body):{};
  if(path==='operations/sync')return snapshotSync.read(()=>revision(c),()=>operationApi('operations/list'));
  if(path==='project-files')return all(c,'ops_project_files');

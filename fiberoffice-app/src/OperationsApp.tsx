@@ -77,7 +77,7 @@ export function OperationsApp(){
  {selected&&<RecordDialog record={selected} data={data} me={me} close={()=>setSelected(null)} saved={async()=>{await refresh();setSelected(null);setToast('Änderung gespeichert. Alle berechtigten Zugänge sehen den neuen Stand.');}}/>}</div>;
 }
 function StatusBadge({status}:{status:string}){return <span className={'ops-status '+(status==='Fertiggestellt'?'done':status==='Fehlerstelle'?'fault':status==='Terminiert'?'scheduled':'')}>{status}</span>;}
-export function RecordDialog({record:r,data,me,close,saved,installerView=false,updatedRecord,loadUpdated}:{updatedRecord?:OperationRecord;loadUpdated?:(record:OperationRecord)=>void;installerView?:boolean;record:OperationRecord;data:OperationsData;me:Me;close:()=>void;saved:()=>Promise<void>}){
+export function RecordDialog({record:r,data,me,close,saved,installerView=false,updatedRecord,loadUpdated,connectionHint}:{connectionHint?:string;updatedRecord?:OperationRecord;loadUpdated?:(record:OperationRecord)=>void;installerView?:boolean;record:OperationRecord;data:OperationsData;me:Me;close:()=>void;saved:()=>Promise<void>}){
  const [trail,setTrail]=useState<{history:OperationRecord['history'];audits:OperationsData['audits']}|null>(null);
  const [trailError,setTrailError]=useState('');
  const trailBusy=useRef(false);
@@ -100,7 +100,7 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  const [contacts,setContacts]=useState({customer:r.customer??'',phone:r.phone??'',phone2:r.phone2??'',email:r.email??''});
  const [cable,setCable]=useState(()=>cableValues(r.overrides));
  const cableChanged=cableFields.some(key=>cable[key] !== (r.overrides[key]??''));
- const hasDraft=cableChanged||resultChanged||scheduleChanged||note!==recordNote(r)||assignee!==(r.overrides.assignee||'')||contactFields.some(([key])=>contacts[key]!== (r[key]??''));
+ const hasDraft=cableChanged||resultChanged||Boolean(resultNote)||steps.some((checked,i)=>checked!==Boolean(r.overrides.steps?.[i]))||scheduleChanged||note!==recordNote(r)||assignee!==(r.overrides.assignee||'')||contactFields.some(([key])=>contacts[key]!== (r[key]??''));
  useEffect(()=>{
   if(updatedRecord && updatedRecord.version>r.version && !hasDraft && !busy)loadUpdated?.(updatedRecord);
  },[updatedRecord,r.version,hasDraft,busy,loadUpdated]);
@@ -128,7 +128,7 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
   Object.assign(patch,cablePatch(cable,r.overrides));
  }
  if(Object.keys(patch).length)await post('update',{id:r.id,version:r.version,patch});await saved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
- return <dialog ref={ref} className="ops-dialog" onCancel={close} aria-labelledby="record-title"><header><div><small>{r.project} · {r.reference||'Anschluss-ID nicht eindeutig hinterlegt'}</small><h2 id="record-title">{r.street} {r.number}</h2></div><button aria-label="Details schließen" onClick={close}><X/></button></header><StatusBadge status={overviewStatus(r)}/><p className="ops-basis">{classify(r).basis}</p>{error&&<div className="error" role="alert">{error}</div>}
+ return <dialog ref={ref} className="ops-dialog" onCancel={close} aria-labelledby="record-title"><header><div><small>{r.project} · {r.reference||'Anschluss-ID nicht eindeutig hinterlegt'}</small><h2 id="record-title">{r.street} {r.number}</h2></div><button aria-label="Details schließen" onClick={close}><X/></button></header>{connectionHint&&<p role="status" className="installer-hint">{connectionHint}</p>}<StatusBadge status={overviewStatus(r)}/><p className="ops-basis">{classify(r).basis}</p>{error&&<div className="error" role="alert">{error}</div>}
  {updatedRecord && updatedRecord.version>r.version && hasDraft && <div role="status" className="error">Diese Adresse wurde auf einem anderen Gerät geändert. Deine Eingaben sind noch offen. <button type="button" disabled={busy} onClick={()=>loadUpdated?.(updatedRecord)}>Entwurf verwerfen und neuen Stand laden</button></div>}
  <ConnectionDetails record={updatedRecord??r}/>
  {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,resultNote,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{

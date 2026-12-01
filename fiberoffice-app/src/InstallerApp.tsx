@@ -1,4 +1,4 @@
-import {requiresLogin} from './session-recovery';
+import {boundedRead,requiresLogin,temporaryConnectionFailure} from './session-recovery';
 import {InstallApp} from './InstallApp';
 import {useEffect,useRef,useState} from 'react';
 import {CalendarDays,Search,LogOut,RefreshCw,Network} from 'lucide-react';
@@ -11,6 +11,7 @@ import {inOverview} from './operations-overview';
 import {InstallerAddressSearch} from './InstallerAddressSearch';
 import {canUseInstallerApp,installerLoginEmail} from './installer-access';
 import './installer.css';
+const signedOutHere='fiber-installer-signed-out';
 export function InstallerApp(){
  const [data,setData]=useState<OperationsData|null>(null),[me,setMe]=useState<Me|null>(null);
  const [authenticated,setAuthenticated]=useState<boolean|null>(null);
@@ -18,38 +19,123 @@ export function InstallerApp(){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[tab,setTab]=useState<'day'|'search'>('day');
  const [selected,setSelected]=useState<OperationRecord|null>(null);
  const epoch=useRef(0),flight=useRef<Promise<void>|null>(null);
- const clear=()=>{epoch.current++;setAuthenticated(false);setData(null);setMe(null);setSelected(null);setNotice('');};
- const refresh=()=>{
+ const owner=useRef<string|null>(null);
+ const subscription=useRef<{unsubscribe:()=>void}|null>(null);
+ const retry=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const retryDelay=useRef(1500);
+ const active=useRef(true);
+ const connectionHint='Verbindung unterbrochen. Die App verbindet sich automatisch wieder.';
+ const cancelRetry=()=>{clearTimeout(retry.current);retry.current=undefined;};
+ const clear=()=>{
+  epoch.current++;flight.current=null;owner.current=null;cancelRetry();
+  setAuthenticated(false);setData(null);setMe(null);setSelected(null);setTab('day');setNotice('');setError('');
+ };
+ const refresh=():Promise<void>=>{
+  if(localStorage.getItem(signedOutHere)){
+   setAuthenticated(false);setReady(true);return Promise.resolve();
+  }
   if(flight.current)return flight.current;
-  const generation=epoch.current;
-  const task=(async()=>{try{
-   const c=await operationsClient();const sessionResult=await c.auth.getSession();if(sessionResult.error)throw sessionResult.error;const session=sessionResult.data.session;
-   if(!session){if(generation===epoch.current){clear();setReady(true);}return;}
-   if(generation!==epoch.current)return;setAuthenticated(true);
-   const identity:Me=await api('me');
-   if(generation!==epoch.current)return;
-   setMe(identity);
-   if(!canUseInstallerApp(identity.role)){setData(null);setSelected(null);return;}
-   const next=await api('operations/sync');
-   if(generation!==epoch.current)return;
-   if(!canUseInstallerApp(next.me.role)){setMe(next.me);setData(null);setSelected(null);return;}
-   setData(next.data);setMe(next.me);setError('');
-   setSelected(old=>old&&next.data.records.some((r:OperationRecord)=>r.id===old.id)?old:null);
-  }catch(e){if(generation===epoch.current){setData(null);setSelected(null);if(requiresLogin(e)){setAuthenticated(false);setMe(null);}setError((e as Error).message);}}
-  finally{if(generation===epoch.current)setReady(true);}})().finally(()=>{flight.current=null;});
+  let generation=epoch.current;
+  const current=()=>active.current&&generation===epoch.current;
+  const task=(async()=>{
+   try {
+    const client=await boundedRead(operationsClient());
+    if(!current())return;
+    if(!subscription.current){
+     subscription.current=client.auth.onAuthStateChange((event,session)=>{
+      if(!active.current)return;
+      if(event==='SIGNED_OUT'){clear();setReady(true);return;}
+      if(session && owner.current && owner.current!==session.user.id){
+       clear();owner.current=session.user.id;setAuthenticated(true);
+       // Start outside the SDK callback, after the auth lock has been released.
+       retry.current=setTimeout(()=>{retry.current=undefined;void refresh();},0);
+      }
+     }).data.subscription;
+    }
+    const result=await boundedRead(client.auth.getSession());
+    if(!current())return;
+    if(result.error)throw result.error;
+    const session=result.data.session;
+    if(!session){clear();setReady(true);return;}
+    if(owner.current && owner.current!==session.user.id){
+     clear();generation=epoch.current;
+    }
+    owner.current=session.user.id;setAuthenticated(true);
+    let identity:Me;
+    try{identity=await boundedRead(api('me'));}
+    catch(e){
+     if(!/JWT expired/i.test((e as Error).message)||!current())throw e;
+     const renewed=await boundedRead(client.auth.refreshSession());
+     if(!current())return;
+     if(renewed.error)throw renewed.error;
+     if(renewed.data.session?.user.id!==owner.current){clear();setReady(true);return;}
+     identity=await boundedRead(api('me'));
+    }
+    if(!current())return;
+    setMe(identity);
+    if(!canUseInstallerApp(identity.role)){setData(null);setSelected(null);setError('');return;}
+    const next=await boundedRead(api('operations/sync'),60000);
+    if(!current())return;
+    setMe(next.me);
+    if(!canUseInstallerApp(next.me.role)){setData(null);setSelected(null);setError('');return;}
+    setData(next.data);setError('');cancelRetry();retryDelay.current=1500;
+    setSelected(old=>old&&next.data.records.some((r:OperationRecord)=>r.id===old.id)?old:null);
+   }catch(e){
+    if(!current())return;
+    if(temporaryConnectionFailure(e)){
+     setError(connectionHint);
+     if(document.visibilityState==='visible' && !retry.current){
+      retry.current=setTimeout(()=>{retry.current=undefined;if(active.current&&document.visibilityState==='visible')void refresh();},retryDelay.current);
+      retryDelay.current=Math.min(retryDelay.current*2,15000);
+     }
+    } else {
+     if(requiresLogin(e))clear();
+     else {setData(null);setSelected(null);}
+     setError((e as Error).message||'Zugriff konnte nicht geprüft werden.');
+     setReady(true);
+    }
+   }finally{if(current())setReady(true);}
+  })().finally(()=>{if(flight.current===task)flight.current=null;});
   flight.current=task;return task;
  };
  useEffect(()=>{
-  let disposed=false;let unsubscribe:undefined|(()=>void);
-  void operationsClient().then(c=>{if(disposed)return;const sub=c.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();setReady(true);}});unsubscribe=()=>sub.data.subscription.unsubscribe();}).catch(()=>{});
+  active.current=true;
+  const check=()=>{if(document.visibilityState==='visible'){cancelRetry();void refresh();}};
+  const suspend=()=>{epoch.current++;flight.current=null;cancelRetry();};
+  const visibility=()=>{if(document.visibilityState==='hidden')suspend();else check();};
+  const offline=()=>{suspend();setError(connectionHint);};
+  const storage=(event:StorageEvent)=>{
+   if(event.key===signedOutHere){
+    if(event.newValue){clear();setReady(true);}else check();
+   }
+   if(event.key==='fiber-installer-auth' && owner.current){
+    let nextUser:string|undefined;
+    try{nextUser=event.newValue && JSON.parse(event.newValue)?.user?.id;}catch{/* Unreadable session needs a fresh identity check. */}
+    if(nextUser!==owner.current){clear();setReady(true);if(nextUser)check();}
+   }
+  };
+  window.addEventListener('storage',storage);
   void refresh();
-  const check=()=>{if(document.visibilityState==='visible')void refresh();};
-  const timer=setInterval(check,15000);document.addEventListener('visibilitychange',check);window.addEventListener('online',check);window.addEventListener('focus',check);
-  return()=>{disposed=true;clearInterval(timer);unsubscribe?.();document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('focus',check);};
+  const timer=setInterval(check,15000);
+  document.addEventListener('visibilitychange',visibility);window.addEventListener('online',check);
+  window.addEventListener('focus',check);window.addEventListener('pageshow',check);window.addEventListener('pagehide',suspend);window.addEventListener('offline',offline);
+  return()=>{
+   active.current=false;epoch.current++;flight.current=null;cancelRetry();clearInterval(timer);
+   subscription.current?.unsubscribe();subscription.current=null;
+   window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',check);
+   window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);window.removeEventListener('pagehide',suspend);window.removeEventListener('offline',offline);
+  };
  },[]);
- const logout=async()=>{clear();setPassword('');setEmail('');await (await operationsClient()).auth.signOut({scope:'local'});};
- const login=async()=>{setBusy(true);setError('');try{const {error}=await (await operationsClient()).auth.signInWithPassword({email:installerLoginEmail(email),password});if(error)throw Error('Anmeldung fehlgeschlagen. Bitte Benutzername oder E-Mail und Passwort prüfen.');setPassword('');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
+ const logout=async()=>{
+  localStorage.setItem(signedOutHere,'1');clear();setReady(true);setBusy(true);setPassword('');setEmail('');
+  try{const result=await (await operationsClient()).auth.signOut({scope:'local'});if(result.error)throw result.error;}
+  catch{
+   if(localStorage.getItem(signedOutHere))localStorage.removeItem('fiber-installer-auth');
+   setError('Auf diesem Gerät abgemeldet. Der Server konnte die Abmeldung noch nicht bestätigen.');}
+  finally{setBusy(false);}
+ };
+ const login=async()=>{setBusy(true);setError('');try{const {error}=await (await operationsClient()).auth.signInWithPassword({email:installerLoginEmail(email),password});if(error)throw Error('Anmeldung fehlgeschlagen. Bitte Benutzername oder E-Mail und Passwort prüfen.');localStorage.removeItem(signedOutHere);setPassword('');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  if(!data)return <main className="installer-login"><Network size={40}/><h1>FiberOffice <span>Connect</span></h1><p>Deine Einsätze. Alles dabei.</p><InstallApp/>{error&&<p role="alert" className="error">{error}</p>}{!ready?<p>Verbindung wird geprüft …</p>:me&&!canUseInstallerApp(me.role)?<><p>Diese App ist für Monteure. Bitte lass dir von der Administration die Rolle „Mitarbeiter – Monteur“ und die passenden Listen freigeben.</p><button onClick={()=>void logout()}>Abmelden</button></>:authenticated!==false?<><p>Die Verbindung ist unterbrochen. Bitte erneut versuchen; eine gespeicherte Anmeldung wird automatisch wiederhergestellt.</p><button onClick={()=>void logout()}>Abmelden</button></>:<form onSubmit={e=>{e.preventDefault();void login();}}><label>Benutzername oder E-Mail<input required type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Passwort<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy?'Anmeldung läuft …':'Anmelden'}</button><small>Nur mit einem von Nexentra angelegten Konto. Keine Selbstregistrierung. Passwort vergessen? Bitte die Administration kontaktieren.</small></form>}{ready&&error&&<button onClick={()=>void refresh()}>Verbindung erneut prüfen</button>}<small>Zum Abrufen und Speichern ist Internet erforderlich.</small></main>;
  const records=data.records.filter(inOverview);
- return <div className="ops-shell installer-shell"><header className="installer-header"><div><strong>FiberOffice Connect</strong><small>{me?.role==='admin'?'Administration · Monteuransicht':'Monteur · Nexentra'}</small></div><button aria-label="Abmelden" onClick={()=>void logout()}><LogOut size={20}/></button></header><main className="installer-main"><InstallApp/><div className="installer-title"><h1>{tab==='day'?'Deine Einsätze':'Adressen suchen'}</h1><button aria-label="Aktualisieren" onClick={()=>void refresh()}><RefreshCw size={20}/></button></div><p className="installer-hint">{me?.canEditStatus?'Arbeitsschritte und Dokumentation freigegeben':'Leserechte · Statusänderungen nicht freigegeben'}</p>{notice&&<p role="status" className="success">{notice}</p>}{tab==='day'?<StaffDay compact records={records} open={setSelected} loadRecords={readReportRecords}/>:null}<div hidden={tab!=='search'}><InstallerAddressSearch records={records} open={setSelected}/></div></main><nav className="installer-nav" aria-label="Monteur-Navigation"><button aria-current={tab==='day'?'page':undefined} onClick={()=>setTab('day')}><CalendarDays/>Termine</button><button aria-current={tab==='search'?'page':undefined} onClick={()=>setTab('search')}><Search/>Adressen</button></nav>{selected&&me&&<RecordDialog key={selected.id+':'+selected.version} updatedRecord={data.records.find(r=>r.id===selected.id)} loadUpdated={setSelected} installerView record={selected} data={data} me={me} close={()=>setSelected(null)} saved={async()=>{await refresh();setSelected(null);setNotice('Gespeichert. Der neue Stand ist im Portal verfügbar.');}}/>}</div>;
+ return <div className="ops-shell installer-shell"><header className="installer-header"><div><strong>FiberOffice Connect</strong><small>{me?.role==='admin'?'Administration · Monteuransicht':'Monteur · Nexentra'}</small></div><button aria-label="Abmelden" onClick={()=>void logout()}><LogOut size={20}/></button></header><main className="installer-main"><InstallApp/><div className="installer-title"><h1>{tab==='day'?'Deine Einsätze':'Adressen suchen'}</h1><button aria-label="Aktualisieren" onClick={()=>void refresh()}><RefreshCw size={20}/></button></div><p className="installer-hint">{me?.canEditStatus?'Arbeitsschritte und Dokumentation freigegeben':'Leserechte · Statusänderungen nicht freigegeben'}</p>{error&&!selected&&<p role="status" className="installer-hint">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}{tab==='day'?<StaffDay compact records={records} open={setSelected} loadRecords={readReportRecords}/>:null}<div hidden={tab!=='search'}><InstallerAddressSearch records={records} open={setSelected}/></div></main><nav className="installer-nav" aria-label="Monteur-Navigation"><button aria-current={tab==='day'?'page':undefined} onClick={()=>setTab('day')}><CalendarDays/>Termine</button><button aria-current={tab==='search'?'page':undefined} onClick={()=>setTab('search')}><Search/>Adressen</button></nav>{selected&&me&&<RecordDialog key={selected.id+':'+selected.version} updatedRecord={data.records.find(r=>r.id===selected.id)} loadUpdated={setSelected} connectionHint={error} installerView record={selected} data={data} me={me} close={()=>setSelected(null)} saved={async()=>{await refresh();setSelected(null);setNotice('Gespeichert. Der neue Stand ist im Portal verfügbar.');}}/>}</div>;
 }
