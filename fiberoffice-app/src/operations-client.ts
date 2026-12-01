@@ -11,13 +11,46 @@ export const operationsClient=singleFlightFactory(async()=>{
  const r=await fetch(import.meta.env.VITE_STATIC_HOST==='true'?import.meta.env.BASE_URL+'config.json':'/api/config');const cfg=await r.json();if(!cfg.supabaseUrl||!cfg.supabaseKey)throw Error('Die Supabase-Verbindung wird noch eingerichtet. Kundendaten sind bis dahin nicht online verfügbar.');
  client=createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:import.meta.env.VITE_INSTALLER_APP==='true'?'fiber-installer-auth':'fiber-operations-auth'}});let identity:string|undefined;client.auth.onAuthStateChange((event,session)=>{const next=session?.user.id;if(authIdentityChanged(event,next,identity))snapshotSync.clear();identity=next;});return client;
 });
-async function all(c:SupabaseClient,table:string){const list:Record<string,any>[]=[];for(let offset=0;;offset+=500){const q=await c.from(table).select('*').order(table==='ops_sources'?'tenant_id':table==='ops_members'?'user_id':'id').range(offset,offset+499);if(q.error)throw q.error;list.push(...q.data);if(q.data.length<500)return list;}}
+const collections = ['ops_records','ops_files','ops_sources','ops_audits','ops_history','ops_projects'] as const;
+
+async function all(client: SupabaseClient, table: string) {
+ const key = table === 'ops_sources' ? 'tenant_id' : table === 'ops_members' ? 'user_id' : 'id';
+ const rows: Record<string,any>[] = [];
+ let cursor: string | null = null;
+ do {
+  let query = client.from(table).select('*').order(key).limit(200);
+  if (cursor !== null) query = query.gt(key, cursor);
+  const {data,error} = await query;
+  if (error) throw error;
+  rows.push(...data);
+  cursor = data.length === 200 ? String(data[data.length-1][key]) : null;
+ } while (cursor !== null);
+ return rows;
+}
+
+async function revision(client: SupabaseClient) {
+ const state = await client.rpc('ops_me');
+ if (state.error) throw state.error;
+ const digests = await Promise.all(collections.map(async table => {
+  let cursor: string | null = null;
+  const pages: string[] = [];
+  do {
+   const result = await client.rpc('ops_sync_page', {p_collection:table, p_after:cursor});
+   if (result.error) throw result.error;
+   const page = result.data as {digest:string;next:string|null};
+   pages.push(page.digest);
+   cursor = page.next;
+  } while (cursor !== null);
+  return pages;
+ }));
+ return {me:state.data, token:JSON.stringify([state.data, digests])};
+}
 export async function operationApi(path:string,options?:RequestInit):Promise<any>{
  if(isLocal()&&path==='operations/sync')return {data:await operationApi('operations'),me:await operationApi('me')};
  if(isLocal()){const r=await fetch('/api/'+path,options),d=await r.json();if(!r.ok)throw Error(d.error||'Anfrage fehlgeschlagen');return d;}
  const c=await operationsClient();const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data;};
  const input=typeof options?.body==='string'?JSON.parse(options.body):{};
- if(path==='operations/sync')return snapshotSync.read(()=>rpc('ops_sync_state'),()=>operationApi('operations'));
+ if(path==='operations/sync')return snapshotSync.read(()=>revision(c),()=>operationApi('operations'));
  if(path==='project-files')return all(c,'ops_project_files');
  if(path.startsWith('project-upload?')){
   const params=new URLSearchParams(path.split('?')[1]),projectId=params.get('project')!,category=params.get('category')!;

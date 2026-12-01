@@ -1,4 +1,4 @@
-import {distributorLocation} from './distributor-location';
+import {distributorLocation, locationForDistributor} from './distributor-location';
 import type {OperationRecord} from './operations-model';
 
 type Evidence = {status?: 'verified' | 'provisional'; source?: string};
@@ -9,7 +9,7 @@ type Splice = Evidence & {
 type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
 export type ConnectionPlan = {
   project: string; reference: string; recordId?: string; officialReference?: string;
-  network?: Evidence & {code?: string; location?: string};
+  network?: Evidence & {code?: string; location?: string; locationStatus?: Evidence['status']};
   cassette?: Cassette;
   splice?: Splice & {rows?: Splice[]};
 };
@@ -66,13 +66,15 @@ export function ConnectionDetails({record, compact = false}: {record: OperationR
   const plan = sameAddress && stored?.project === record.project ? stored : undefined;
   const network = plan?.network;
   const candidate = Boolean(network && !verified(network));
-  const location = network ? '' : distributorLocation(record);
+  const location = network ? (!network.location && locationForDistributor(record, network.code)) : distributorLocation(record);
   return <section aria-label="Anschlusstechnik" className="connection-plan">
     <div><h3>Netzverteiler</h3>
       {network ? <>
         <p>{candidate && 'Vorläufig · '}{network.code || 'Kennung offen'}</p>
         {plan?.officialReference && <p>Anschluss {plan.officialReference}</p>}
-        <p>{network.location || 'Standortadresse offen'}</p>
+        <p>{network.location ? <>
+          {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && 'Vorläufiger Standort · '}
+          {network.location}</> : location ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>
         {!compact && <Source value={network}/>}
       </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
         {location && location !== 'Adresse nicht hinterlegt' ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>}

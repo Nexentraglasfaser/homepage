@@ -28,3 +28,9 @@ it('shows only the network on the tour card', () => {
   expect(view).toContain('NVT-Test');
   expect(view).not.toContain('Spleißen an');
 });
+it('displays an older location only if the hint explicitly identifies the same distributor', () => {
+  const net = {...verified, code:'NVT 22'};
+  const r = {...job, note:'NVT-Standort: NVT 22 – Prüfweg 5', connectionPlan:{...plan, network:net}};
+  expect(html(r)).toContain('Standorthinweis aus Bestand · NVT 22 – Prüfweg 5');
+  expect(html({...r,note:'NVT-Standort: NVT 23 – Prüfweg 5'})).not.toContain('Prüfweg 5');
+});

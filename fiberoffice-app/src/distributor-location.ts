@@ -11,3 +11,17 @@ export function distributorLocation(r:OperationRecord){
  // Some imports store the distributor identifier and street together.
  return r.nvt?.match(/\s[-–—]\s(.+\d[\da-z]*(?:,.*)?)$/i)?.[1]||'Adresse nicht hinterlegt';
 }
+
+// Use an earlier location only when the hint itself identifies this distributor.
+export function locationForDistributor(record: OperationRecord, code?: string) {
+ if (!code) return '';
+ const keys = (value: string) => Array.from(value.toUpperCase().matchAll(/\b(NVT|GVS|K)[ -]*(\d+)\b/g),
+   match => match[1] + match[2]);
+ const expected = new Set(keys(code));
+ const hint = distributorLocation(record);
+ const hintKeys = keys(hint);
+ if (hintKeys.length && hintKeys.every(key => expected.has(key))) return hint;
+ const stored = record.nvt?.split(/\s[-–—]\s/);
+ if (stored?.length === 2 && stored[1] === hint && keys(stored[0]).some(key => expected.has(key))) return hint;
+ return '';
+}
