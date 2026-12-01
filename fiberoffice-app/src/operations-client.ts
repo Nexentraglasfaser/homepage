@@ -11,19 +11,19 @@ export const operationsClient=singleFlightFactory(async()=>{
  const r=await fetch(import.meta.env.VITE_STATIC_HOST==='true'?import.meta.env.BASE_URL+'config.json':'/api/config');const cfg=await r.json();if(!cfg.supabaseUrl||!cfg.supabaseKey)throw Error('Die Supabase-Verbindung wird noch eingerichtet. Kundendaten sind bis dahin nicht online verfügbar.');
  client=createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:import.meta.env.VITE_INSTALLER_APP==='true'?'fiber-installer-auth':'fiber-operations-auth'}});let identity:string|undefined;client.auth.onAuthStateChange((event,session)=>{const next=session?.user.id;if(authIdentityChanged(event,next,identity))snapshotSync.clear();identity=next;});return client;
 });
-const collections = ['ops_records','ops_files','ops_sources','ops_audits','ops_history','ops_projects'] as const;
+const collections = ['ops_records','ops_files','ops_sources','ops_projects'] as const;
 
 async function all(client: SupabaseClient, table: string) {
  const key = table === 'ops_sources' ? 'tenant_id' : table === 'ops_members' ? 'user_id' : 'id';
  const rows: Record<string,any>[] = [];
  let cursor: string | null = null;
  do {
-  let query = client.from(table).select('*').order(key).limit(200);
+  let query = client.from(table).select('*').order(key).limit(80);
   if (cursor !== null) query = query.gt(key, cursor);
   const {data,error} = await query;
   if (error) throw error;
   rows.push(...data);
-  cursor = data.length === 200 ? String(data[data.length-1][key]) : null;
+  cursor = data.length === 80 ? String(data[data.length-1][key]) : null;
  } while (cursor !== null);
  return rows;
 }
@@ -50,7 +50,7 @@ export async function operationApi(path:string,options?:RequestInit):Promise<any
  if(isLocal()){const r=await fetch('/api/'+path,options),d=await r.json();if(!r.ok)throw Error(d.error||'Anfrage fehlgeschlagen');return d;}
  const c=await operationsClient();const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data;};
  const input=typeof options?.body==='string'?JSON.parse(options.body):{};
- if(path==='operations/sync')return snapshotSync.read(()=>revision(c),()=>operationApi('operations'));
+ if(path==='operations/sync')return snapshotSync.read(()=>revision(c),()=>operationApi('operations/list'));
  if(path==='project-files')return all(c,'ops_project_files');
  if(path.startsWith('project-upload?')){
   const params=new URLSearchParams(path.split('?')[1]),projectId=params.get('project')!,category=params.get('category')!;
@@ -79,10 +79,11 @@ export async function operationApi(path:string,options?:RequestInit):Promise<any
  if(path==='users/role')return rpc('ops_set_user_role',{p_email:input.email,p_role:input.role});
  if(path==='permissions')return rpc('ops_permissions',{p_email:input.email,p_allowed:input.canEditStatus});
  if(path==='update')return rpc('ops_update',{p_id:input.id,p_version:input.version,p_patch:input.patch});
- if(path==='operations'){
-  const [records,files,sources,audits,histories,projects]=await Promise.all(['ops_records','ops_files','ops_sources','ops_audits','ops_history','ops_projects'].map(t=>all(c,t)));
+ if(path==='operations'||path==='operations/list'){
+  const [records,files,sources,projects]=await Promise.all(collections.map(table=>all(c,table)));
+  const [audits,histories]=path==='operations'?await Promise.all(['ops_audits','ops_history'].map(table=>all(c,table))):[[],[]];
   const source=sources[0]?.payload||{title:'Freigegebene Projektlisten',url:'',modifiedAt:'',importedAt:'',sha256:'',sheets:0,scope:'Nur freigegebene Projekte'};
-  return {projects,source,records:records.map(r=>({...r.payload,history:histories.find(h=>h.id===r.id)?.payload||[],version:r.version,attachments:files.filter(f=>f.record_id===r.id).map(f=>({...f,createdAt:f.created_at}))})),audits:audits.sort((a,b)=>b.at.localeCompare(a.at)).map(a=>({...a,recordId:a.record_id,before:a.before_data,after:a.after_data}))};
+  return {detailsOnDemand:path==='operations/list',projects,source,records:records.map(r=>({...r.payload,history:histories.find(h=>h.id===r.id)?.payload||[],version:r.version,attachments:files.filter(f=>f.record_id===r.id).map(f=>({...f,createdAt:f.created_at}))})),audits:audits.sort((a,b)=>b.at.localeCompare(a.at)).map(a=>({...a,recordId:a.record_id,before:a.before_data,after:a.after_data}))};
  }
  if(path.startsWith('upload?')){
   const id=new URLSearchParams(path.split('?')[1]).get('id')!;const file=options?.body as File;await validateFileContent(file);
@@ -113,4 +114,22 @@ export async function readReportRecords(ids:string[]):Promise<import('./operatio
   for(const row of data)records.push({...row.payload,version:row.version});
  }
  return records;
+}
+
+export async function readRecordTrail(id: string) {
+ const client = await operationsClient();
+ const histories = await client.from('ops_history').select('payload').eq('id',id).maybeSingle();
+ if (histories.error) throw histories.error;
+ const audits: any[] = [];
+ let cursor: string | null = null;
+ do {
+  let query = client.from('ops_audits').select('id,at,actor,before_data,after_data').eq('record_id',id).order('id').limit(80);
+  if (cursor) query = query.gt('id',cursor);
+  const result = await query;
+  if (result.error) throw result.error;
+  const page = result.data;
+  audits.push(...page.map(a => ({...a, recordId:id, before:a.before_data, after:a.after_data})));
+  cursor = page.length === 80 ? String(page[page.length-1].id) : null;
+ } while (cursor);
+ return {history:histories.data?.payload || [],audits:audits.sort((a,b)=>b.at.localeCompare(a.at))};
 }
