@@ -1,0 +1,83 @@
+import {distributorLocation} from './distributor-location';
+import type {OperationRecord} from './operations-model';
+
+type Evidence = {status?: 'verified' | 'provisional'; source?: string};
+type Splice = Evidence & {
+  mux?: string; splitter?: string; port?: string;
+  inputFiber?: string; customerFiber?: string; target?: string;
+};
+type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
+export type ConnectionPlan = {
+  project: string; reference: string; recordId?: string; officialReference?: string;
+  network?: Evidence & {code?: string; location?: string};
+  cassette?: Cassette;
+  splice?: Splice & {rows?: Splice[]};
+};
+
+export function hasPlanProject(project: string) {
+  return ['Dortmund', 'Münster', 'Bad Sassendorf'].includes(project);
+}
+
+function verified(value?: Evidence) {
+  return value?.status === 'verified' && Boolean(value.source?.trim());
+}
+
+function Source({value}: {value?: Evidence}) {
+  if (!value?.source) return null;
+  return <details><summary>Quelle</summary><small>{value.source}</small></details>;
+}
+
+function CassetteDetails({box, candidate}: {box?: Cassette; candidate: boolean}) {
+  return <div>
+    <h3>Kassette</h3>
+    {(box?.planSide || box?.planPosition) && <p>{candidate && 'Vorläufig · '}
+      Planseite {box.planSide || 'offen'} · Planposition {box.planPosition || 'offen'}
+    </p>}
+    <p>{verified(box) && box?.side && <>Seite {box.side} · </>}
+      Physische Kassette {verified(box) && box?.number ? box.number : 'offen'}</p>
+    <Source value={box}/>
+  </div>;
+}
+
+function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['splice']; project: string; candidate: boolean}) {
+  const rows = splice?.rows?.length ? splice.rows : splice ? [splice] : [];
+  return <div><h3>Spleißen an</h3>
+    {rows.length ? rows.map((row, i) => {
+      const evidence = {status: row.status ?? splice?.status, source: row.source ?? splice?.source};
+      const fields = [['MUX', row.mux], ['Splitter', row.splitter], ['Port/Ausgang', row.port],
+        ['Eingangsfaser', row.inputFiber], ['Kundenfaser', row.customerFiber]];
+      const planOnly = project !== 'Dortmund' && !candidate && evidence.status === 'provisional' && Boolean(evidence.source);
+      const labels = fields.filter(([, value]) => value).map(([label, value]) => label + ' ' + value);
+      return <div key={i}>
+        {(verified(evidence) && !candidate) || planOnly
+          ? <>{planOnly && <p><strong>Planbelegung · Freigabe und Belegung vor Ort prüfen</strong></p>}{labels.length > 0 && <p>{labels.join(' · ')}</p>}
+              {row.target && <p>{row.target}</p>}{!labels.length && !row.target && <p>Spleißziel offen</p>}</>
+          : <p>Spleißziel offen · Zuordnung prüfen</p>}
+        <Source value={evidence}/>
+      </div>;
+    }) : <p>{project === 'Dortmund' ? 'Splitter / Faser offen' : 'MUX / Splitter offen'}</p>}
+  </div>;
+}
+
+export function ConnectionDetails({record, compact = false}: {record: OperationRecord; compact?: boolean}) {
+  if (!hasPlanProject(record.project)) return null;
+  const stored = record.connectionPlan;
+  const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(record.id && stored?.recordId === record.id && stored.officialReference && !stored.reference);
+  const plan = sameAddress && stored?.project === record.project ? stored : undefined;
+  const network = plan?.network;
+  const candidate = Boolean(network && !verified(network));
+  const location = network ? '' : distributorLocation(record);
+  return <section aria-label="Anschlusstechnik" className="connection-plan">
+    <div><h3>Netzverteiler</h3>
+      {network ? <>
+        <p>{candidate && 'Vorläufig · '}{network.code || 'Kennung offen'}</p>
+        {plan?.officialReference && <p>Anschluss {plan.officialReference}</p>}
+        <p>{network.location || 'Standortadresse offen'}</p>
+        {!compact && <Source value={network}/>}
+      </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
+        {location && location !== 'Adresse nicht hinterlegt' ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>}
+    </div>
+    {!compact && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
+      <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate}/></>}
+  </section>;
+}

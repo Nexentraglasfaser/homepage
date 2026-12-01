@@ -1,3 +1,4 @@
+import {ConnectionDetails,hasPlanProject} from './ConnectionPlan';
 import {AppointmentDays} from './AppointmentDays';
 import {readReportRecords} from './operations-client';
 import {StatusReportButton} from './StatusReportButton';
@@ -114,12 +115,13 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  if(Object.keys(patch).length)await post('update',{id:r.id,version:r.version,patch});await saved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  return <dialog ref={ref} className="ops-dialog" onCancel={close} aria-labelledby="record-title"><header><div><small>{r.project} · {r.reference||'Anschluss-ID nicht eindeutig hinterlegt'}</small><h2 id="record-title">{r.street} {r.number}</h2></div><button aria-label="Details schließen" onClick={close}><X/></button></header><StatusBadge status={overviewStatus(r)}/><p className="ops-basis">{classify(r).basis}</p>{error&&<div className="error" role="alert">{error}</div>}
  {updatedRecord && updatedRecord.version>r.version && hasDraft && <div role="status" className="error">Diese Adresse wurde auf einem anderen Gerät geändert. Deine Eingaben sind noch offen. <button type="button" disabled={busy} onClick={()=>loadUpdated?.(updatedRecord)}>Entwurf verwerfen und neuen Stand laden</button></div>}
+ <ConnectionDetails record={updatedRecord??r}/>
  {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,resultNote,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
   if(resultChanged&&reasonRequired&&!resultNote.trim())throw Error('Bitte zuerst die Ergebnisbemerkung eintragen.');
   const currentNote=resultChanged?workResultNote(status,steps,resultNote,note):note;
   return [{...r,overrides:{...r.overrides,...cablePatch(cable,r.overrides),status,steps,note:currentNote}}];
  }}/>}
- <div className="ops-detail-grid">{[['Ort / PLZ',[r.postcode,r.city].filter(Boolean).join(' ')],...(me.role==='admin'?[]:contactFields.map(([key,label])=>[label,r[key]])),['NVT / GVS',r.nvt],['Rohrfarbe',r.pipe],['Wohneinheiten laut Quelle',r.units],['NE4 laut Quelle',r.ne4]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value||'Nicht hinterlegt'}</strong></div>)}</div>
+ <div className="ops-detail-grid">{[['Ort / PLZ',[r.postcode,r.city].filter(Boolean).join(' ')],...(me.role==='admin'?[]:contactFields.map(([key,label])=>[label,r[key]])),...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),['Rohrfarbe',r.pipe],['Wohneinheiten laut Quelle',r.units],['NE4 laut Quelle',r.ne4]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value||'Nicht hinterlegt'}</strong></div>)}</div>
  {me.role==='admin'&&<fieldset className="ops-edit-grid"><legend>Kontaktdaten bearbeiten</legend>{contactFields.map(([key,label])=><label key={key}>{label}<input type={key==='email'?'email':key==='customer'?'text':'tel'} maxLength={1000} value={contacts[key]} onChange={e=>setContacts({...contacts,[key]:e.target.value})}/></label>)}</fieldset>}
  {!!r.conflicts.length&&<details className="ops-conflicts"><summary>{r.conflicts.length} Abweichungen zwischen Quellen – prüfen</summary>{r.conflicts.map((c,i)=><p key={i}><strong>{c.field}</strong><br/>{c.values.join(' / ')}</p>)}</details>}
  <CableMeasurements values={cable} change={(key,value)=>setCable(old=>({...old,[key]:value}))} units={r.units} pipe={r.pipe} editable={me.canEditStatus}/>
