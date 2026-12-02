@@ -236,3 +236,27 @@ it('releases inclusive date ranges and withdraws individual days independently',
  await as(1,sql,[project,'2099-12-31','2099-12-31',[]]);
  expect(await days()).toEqual([{day:'2099-12-30'},{day:'2100-01-01'}]);
 });
+
+it('scopes project readers and rejects imports, status changes, uploads and self-grants', async () => {
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612020001_project_viewer.sql',import.meta.url),'utf8'));
+ const email='readonly@test.invalid';
+ await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())',[id(903),email]);
+ await db.query("insert into public.ops_members(user_id,tenant_id,email,role,can_edit_status) values ($1,$2,$3,'nu',false)",[id(903),id(10),email]);
+ await as(1,'select public.ops_set_user_role($1,$2)',[email,'viewer']);
+ expect((await as(903,'select * from public.ops_projects')).rows).toHaveLength(0);
+ await grant(email,[project]);
+ expect((await as(903,'select name from public.ops_projects')).rows).toEqual([{name:'Duraku'}]);
+ expect((await as(903,'select distinct project from public.ops_records')).rows).toEqual([{project:'Duraku'}]);
+ const me=(await as(903,'select public.ops_me() as m')).rows[0].m;
+ expect(me).toMatchObject({role:'viewer',canEdit:false,canEditStatus:false,members:[]});
+ const r=(await as(903,'select id,version from public.ops_records limit 1')).rows[0];
+ await expect(as(903,'select public.ops_update($1,$2,$3)',[r.id,r.version,'{"note":"Test"}'])).rejects.toThrow();
+ await expect(create(903,'Test',909)).rejects.toThrow();
+ await expect(imp(903,[row('4')])).rejects.toThrow();
+ await expect(as(903,'select public.ops_project_permissions($1,$2)',[email,[id(31)]])).rejects.toThrow();
+ expect((await as(903,'select private.ops_project_file_access($1,true) as ok',[project])).rows[0].ok).toBe(false);
+ expect((await as(903,'select * from public.ops_sources')).rows).toHaveLength(0);
+ await expect(db.query('update public.ops_members set can_edit_status=true where user_id=$1',[id(903)])).rejects.toThrow();
+ await grant(email,[]);
+ expect((await as(903,'select * from public.ops_records')).rows).toHaveLength(0);
+});
