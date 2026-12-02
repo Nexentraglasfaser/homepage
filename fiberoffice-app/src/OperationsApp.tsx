@@ -1,3 +1,5 @@
+import {distributorLocation} from './distributor-location';
+import {HouseRoute,CabinetRoute} from './JobRoutes';
 import {ConnectionDetails,hasPlanProject} from './ConnectionPlan';
 import {AppointmentDays} from './AppointmentDays';
 import {readReportRecords} from './operations-client';
@@ -128,9 +130,9 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
   Object.assign(patch,cablePatch(cable,r.overrides));
  }
  if(Object.keys(patch).length)await post('update',{id:r.id,version:r.version,patch});await saved();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
- return <dialog ref={ref} className="ops-dialog" onCancel={close} aria-labelledby="record-title"><header><div><small>{r.project} · {r.reference||'Anschluss-ID nicht eindeutig hinterlegt'}</small><h2 id="record-title">{r.street} {r.number}</h2></div><button aria-label="Details schließen" onClick={close}><X/></button></header>{connectionHint&&<p role="status" className="installer-hint">{connectionHint}</p>}<StatusBadge status={overviewStatus(r)}/><p className="ops-basis">{classify(r).basis}</p>{error&&<div className="error" role="alert">{error}</div>}
+ return <dialog ref={ref} className="ops-dialog" onCancel={close} aria-labelledby="record-title"><header><div><small>{r.project} · {r.reference||'Anschluss-ID nicht eindeutig hinterlegt'}</small>{installerView?<HouseRoute record={r} id="record-title"/>:<h2 id="record-title">{r.street} {r.number}</h2>}</div><button aria-label="Details schließen" onClick={close}><X/></button></header>{connectionHint&&<p role="status" className="installer-hint">{connectionHint}</p>}<StatusBadge status={overviewStatus(r)}/><p className="ops-basis">{classify(r).basis}</p>{error&&<div className="error" role="alert">{error}</div>}
  {updatedRecord && updatedRecord.version>r.version && hasDraft && <div role="status" className="error">Diese Adresse wurde auf einem anderen Gerät geändert. Deine Eingaben sind noch offen. <button type="button" disabled={busy} onClick={()=>loadUpdated?.(updatedRecord)}>Entwurf verwerfen und neuen Stand laden</button></div>}
- <ConnectionDetails record={updatedRecord??r}/>
+ <ConnectionDetails record={updatedRecord??r} navigation={installerView}/>{installerView&&!hasPlanProject(r.project)&&<section><h3>NVT-Standort</h3><CabinetRoute location={distributorLocation(r)} project={r.project}/></section>}
  {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,resultNote,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
   if(resultChanged&&reasonRequired&&!resultNote.trim())throw Error('Bitte zuerst die Ergebnisbemerkung eintragen.');
   const currentNote=resultChanged?workResultNote(status,steps,resultNote,note):note;

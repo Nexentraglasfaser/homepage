@@ -1,3 +1,4 @@
+import {CabinetRoute} from './JobRoutes';
 import {distributorLocation, locationForDistributor} from './distributor-location';
 import type {OperationRecord} from './operations-model';
 
@@ -9,7 +10,7 @@ type Splice = Evidence & {
 type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
 export type ConnectionPlan = {
   project: string; reference: string; recordId?: string; officialReference?: string;
-  network?: Evidence & {code?: string; location?: string; locationStatus?: Evidence['status']; locationSource?: string};
+  network?: Evidence & {code?: string; location?: string; coordinates?: {lat:number;lng:number}; locationStatus?: Evidence['status']; locationSource?: string};
   cassette?: Cassette;
   splice?: Splice & {rows?: Splice[]};
 };
@@ -59,7 +60,7 @@ function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['s
   </div>;
 }
 
-export function ConnectionDetails({record, compact = false}: {record: OperationRecord; compact?: boolean}) {
+export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {
   if (!hasPlanProject(record.project)) return null;
   const stored = record.connectionPlan;
   const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(record.id && stored?.recordId === record.id && stored.officialReference && !stored.reference);
@@ -76,11 +77,11 @@ export function ConnectionDetails({record, compact = false}: {record: OperationR
         {plan?.officialReference && <p>Anschluss {plan.officialReference}</p>}
         <p>{documentedSite && <strong>Schrankstandort laut Plan<br/></strong>}{network.location ? <>
           {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && 'Vorläufiger Standort · '}
-          {network.location}</> : location ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>
+          {navigation ? <CabinetRoute location={network.location} network={network} project={record.project}/> : network.location}</> : navigation && network.coordinates ? <CabinetRoute location="Schrankkoordinaten" network={network} project={record.project}/> : location ? <>Standorthinweis aus Bestand · {navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : 'Standortadresse offen'}</p>
         {documentedSite && <small>Quelle: {documentedSite}</small>}
         {!compact && <Source value={network}/>}
       </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
-        {location && location !== 'Adresse nicht hinterlegt' ? 'Standorthinweis aus Bestand · ' + location : 'Standortadresse offen'}</p>}
+        {location && location !== 'Adresse nicht hinterlegt' ? <>Standorthinweis aus Bestand · {navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : 'Standortadresse offen'}</p>}
     </div>
     {!compact && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
       <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate}/></>}

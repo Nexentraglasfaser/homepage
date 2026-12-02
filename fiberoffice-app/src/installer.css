@@ -7,3 +7,5 @@
 
 .installer-shell button.installer-pdf-save{background:#155fc0;border-color:#155fc0;color:white}
 .installer-shell button.installer-pdf-save:hover{background:#104c9a;border-color:#104c9a}
+
+.job-map-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#155bbb;text-decoration:underline;text-underline-offset:.18em}.job-map-link svg{flex:none}.job-map-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
