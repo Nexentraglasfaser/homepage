@@ -9,3 +9,38 @@
 .installer-shell button.installer-pdf-save:hover{background:#104c9a;border-color:#104c9a}
 
 .job-map-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#155bbb;text-decoration:underline;text-underline-offset:.18em}.job-map-link svg{flex:none}.job-map-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.installer-shell .job-entry-jump {
+  width: 100%; margin-bottom: 12px; background: #e9f2ff; border: 1px solid #87aee0;
+  color: #124a8f; font-size: 16px; font-weight: 650;
+}
+.installer-shell .cable-entry {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px 16px; min-inline-size: 0; margin: 20px 0; padding: 16px;
+  background: #eff5fd; border: 1px solid #a8c3e2; border-radius: 12px;
+}
+.installer-shell .cable-entry legend {
+  padding: 0 6px; color: #153f70; font-size: 18px; font-weight: 700;
+}
+.installer-shell .ops-dialog label {color: #284664; font-size: 14px; font-weight: 600;}
+.installer-shell .cable-entry label {margin: 0; min-width: 0;}
+.installer-shell .ops-dialog :is(input:not([type="checkbox"]), textarea, select):enabled {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px;
+  font: inherit; font-size: 16px; line-height: 1.4; font-weight: 500; color: #152f4c;
+  background: white; border: 1.5px solid #627f9e; border-radius: 8px;
+}
+.installer-shell .ops-dialog :is(input,textarea)::placeholder {color: #596c7f; font-weight: 400;}
+.installer-shell .ops-dialog :is(input,textarea,select,button):focus-visible,
+.installer-shell .cable-entry:focus-visible {outline: 3px solid #1763bf; outline-offset: 2px;}
+.installer-shell .cable-entry input:enabled:not([type="checkbox"]):not(:placeholder-shown) {border-color: #3668a4;}
+.installer-shell .cable-distance {
+  grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px 12px; color: #244b76; font-size: 14px;
+}
+.installer-shell .cable-distance output {font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;}
+.installer-shell .cable-units {grid-column: 1 / -1; border-top: 1px solid #c5d6e8; padding-top: 12px;}
+.installer-shell .cable-entry small {font-size: 13px; font-weight: 400; color: #465e76;}
+.installer-shell .ops-dialog :is(.cable-toggle,.ops-steps label) {
+  flex-direction: row; align-items: center; gap: 9px; min-height: 44px; margin: 0;
+}
+.installer-shell .ops-dialog input[type="checkbox"] {width: 20px; height: 20px; flex: none; accent-color: #155fc0;}
