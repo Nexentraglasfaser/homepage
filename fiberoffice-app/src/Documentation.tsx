@@ -1,3 +1,4 @@
+import {Download,Eye,EyeOff} from 'lucide-react';
 import {useEffect,useId,useMemo,useState} from 'react';
 import {readPrivateFile} from './operations-client';
 import {berlinDay} from './photo-queue';
@@ -32,13 +33,20 @@ function Photo({file}:{file:Attachment}){
   setError('');setBusy(true);
   try{saveBlob(await fetchOriginal(file.id),file.name);}catch{setError('Download fehlgeschlagen. Bitte Freigabe und Verbindung prüfen.');}finally{setBusy(false);}
  }
- return <article className="ops-source-detail"><strong>{file.name}</strong><p>{file.captured_at?'Aufgenommen':'Hochgeladen'} am {new Date(file.captured_at||file.createdAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</p>
- <button type="button" aria-expanded={expanded} aria-controls={previewId} onClick={togglePreview}>{expanded?'Vorschau schließen':'Vorschau öffnen'}</button>
+ const action=expanded?'Vorschau schließen':'Vorschau öffnen';
+ const timestamp=file.captured_at||file.createdAt;
+ return <article className="ops-source-detail documentation-file">
+ <div className="documentation-file-row">
+  <strong title={file.name}>{file.name}</strong>
+  <button type="button" aria-label={action} title={action} aria-expanded={expanded} aria-controls={previewId} onClick={togglePreview}>{expanded?<EyeOff size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}<span>{action}</span></button>
+  <button type="button" aria-label="Original herunterladen" title="Original herunterladen" disabled={busy} onClick={()=>void download()}><Download size={17} aria-hidden="true"/><span>Original herunterladen</span></button>
+ </div>
+ <p>{file.captured_at?'Aufgenommen':'Hochgeladen'} am <time dateTime={timestamp}>{new Date(timestamp).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</time></p>
  <div id={previewId} hidden={!expanded} aria-busy={expanded&&loading}>
  {expanded&&loading&&<small role="status">Vorschau wird geladen …</small>}
  {expanded&&url&&(file.mime==='application/pdf'?<iframe title={file.name} src={url} style={{width:'100%',height:'55vh'}}/>:<img alt={file.name} src={url} style={{width:'100%',maxHeight:320,objectFit:'contain'}} onError={()=>setError('Bildvorschau nicht verfügbar.')}/>)}
  </div>
- <button disabled={busy} onClick={()=>void download()}>Original herunterladen</button>{error&&<p role="alert">{error}</p>}</article>;
+ {error&&<p role="alert">{error}</p>}</article>;
 }
 async function fetchOriginal(id:string){
  return readPrivateFile('operations-files',id);
