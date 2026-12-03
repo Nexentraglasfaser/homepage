@@ -21,6 +21,7 @@ async function imageType(original:Blob,declared:string){
 }
 export async function sendOriginal(photo:Capture,scoped:SupabaseClient,token:string,config:{supabaseUrl:string;supabaseKey:string},activity:(id:string,text:string)=>void){
  const original=photo.original!;
+ if(!original.size)throw Error('Die gespeicherte Datei ist leer. Bitte die ursprüngliche Aufnahme in Fotos oder Dateien prüfen.');
  if(original.size>50*1024*1024)throw Error('Original über 50 MiB. Bitte lokal sichern.');
  const mime=await imageType(original,photo.mime);
  // Freeze the caller for both requests, even if another tab changes accounts.
@@ -40,7 +41,11 @@ export async function sendOriginal(photo:Capture,scoped:SupabaseClient,token:str
   try{await uploadLarge({...photo,mime},supabaseUrl,supabaseKey,token,n=>activity(photo.id,'Übertragung '+n+' %'));}
   catch(e){const registered=await confirm();if(!registered.error&&registered.data)return registered.data as string;throw e;}
  }else{
- const result=await scoped.storage.from('operations-files').upload(path,original,{contentType:mime,cacheControl:'0',upsert:false});
+ // A raw binary request avoids WebKit's multipart handling of camera files.
+ let bytes:ArrayBuffer;
+ try{bytes=await original.arrayBuffer();}catch{throw Error('Das lokale Original lässt sich nicht lesen. Bitte die ursprüngliche Aufnahme in Fotos oder Dateien prüfen.');}
+ if(bytes.byteLength!==original.size||!bytes.byteLength)throw Error('Die gespeicherte Bilddatei ist unvollständig. Bitte das Original auf dem Gerät prüfen.');
+ const result=await scoped.storage.from('operations-files').upload(path,bytes,{contentType:mime,cacheControl:'0',upsert:false});
  if(result.error&&!['409','Duplicate','ResourceAlreadyExists'].includes(String((result.error as any).statusCode))&&!/already exists/i.test(result.error.message))throw result.error;
  }
  activity(photo.id,'Serverbestätigung wird geprüft …');

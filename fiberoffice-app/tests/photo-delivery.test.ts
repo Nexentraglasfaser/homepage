@@ -10,7 +10,7 @@ describe('Bestehende Offlineaufnahmen',()=>{
   const upload=vi.fn().mockResolvedValue({error:null}),rpc=vi.fn().mockResolvedValue({data:'receipt'});
   const client={storage:{from:()=>({upload})},rpc} as unknown as SupabaseClient;
   expect(await sendOriginal(photo,client,'test',config,()=>{})).toBe('receipt');
-  expect(upload).toHaveBeenCalledWith('tenant/address/capture',photo.original,{contentType:'image/png',cacheControl:'0',upsert:false});
+  expect(upload).toHaveBeenCalledWith('tenant/address/capture',await photo.original!.arrayBuffer(),{contentType:'image/png',cacheControl:'0',upsert:false});
   expect(rpc).toHaveBeenCalledWith('ops_confirm_photo',{p_owner:'owner',p_record:'address',p_capture:'capture',p_taken:photo.taken,p_name:'Bild.png'});
  });
  it('liest nach verlorener Quittung zuerst die bestehende Zuordnung zurück',async()=>{

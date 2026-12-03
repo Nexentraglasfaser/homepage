@@ -12,6 +12,9 @@ function database(){
  });
  return opening;
 }
+export function displayPhotoError(message:string){
+ return message.replace(/https?:\/\/[^\s]+/gi,'[Speicherziel]').replace(/Bearer\s+[^\s,;]+/gi,'[Anmeldung]').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g,'[Anmeldung]').slice(0,320);
+}
 export async function saveCapture(item:Capture){
  const db=await database();
  await new Promise<void>((resolve,reject)=>{
@@ -37,7 +40,11 @@ export function rememberRoute(route:Route){if(route.owner===localOwner())localSt
 export function forgetRoute(){localStorage.removeItem(routeKey);}
 export async function enqueue(route:Route,record:string,file:File){
  if(route.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
- const item:Capture={id:crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original:file};
+ // Materialize camera-backed files before the OS releases its temporary file.
+ const bytes=await file.arrayBuffer();
+ if(!bytes.byteLength||bytes.byteLength!==file.size)throw Error('Das Kamerabild enthält keine lesbaren Bilddaten.');
+ const original=new Blob([bytes],{type:file.type});
+ const item:Capture={id:crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original};
  await saveCapture(item);return item.id;
 }
 export async function cacheViewedOriginal(photo:Capture,original:Blob){
@@ -81,7 +88,7 @@ export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Pr
   if(!photo||photo.removed||(!photo.removing&&(photo.receipt||!photo.original)))continue;
   let receipt:string|undefined,error:string|undefined;
   try{if(photo.removing){await remove(photo);}else receipt=await send(photo);if(!photo.removing&&!receipt)throw Error('Serverbestätigung fehlt.');}
-  catch(e){error=(e as Error)?.message||'Übertragung unterbrochen';if(photo.error===error)continue;}
+  catch(e){error=displayPhotoError((e as Error)?.message||'Übertragung unterbrochen');if(photo.error===error)continue;}
   // Re-read inside the write transaction: an older failure must never undo another tab's receipt.
   await new Promise<void>((resolve,reject)=>{
    const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(id);

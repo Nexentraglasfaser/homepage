@@ -2,7 +2,7 @@ import {OriginalActions} from './OriginalActions';
 import {renderHeif,decoderLicense} from './heif-preview';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
-export function OriginalPhoto({blob,name,close}:{blob:Blob;name:string;close:()=>void}){
+export function OriginalPhoto({blob,name,close,children}:{blob:Blob;name:string;close:()=>void;children?:React.ReactNode}){
  const dialog=useRef<HTMLDialogElement>(null),view=useRef<HTMLDivElement>(null);
  const [url,setUrl]=useState(''),[width,setWidth]=useState(0),[natural,setNatural]=useState(0),[failed,setFailed]=useState(false);
  const converted=useRef(''),attempted=useRef(false),mounted=useRef(false);
@@ -39,6 +39,6 @@ export function OriginalPhoto({blob,name,close}:{blob:Blob;name:string;close:()=
  {url&&<img src={url} alt={name} draggable={false} style={{width:width||'100%'}} onLoad={e=>{setNatural(e.currentTarget.naturalWidth);setWidth(Math.min(e.currentTarget.naturalWidth,view.current!.clientWidth));}} onError={()=>void fallback()}/>}</div>
  {decoding&&<p role="status">Originalfoto wird geöffnet …</p>}{converted.current&&<small>HEIF-Decoder · <a href={decoderLicense} download="libheif-Lizenz.txt">Lizenz</a> · <a href="https://github.com/catdad-experiments/libheif-js" target="_blank" rel="noreferrer">Quellcode</a></small>}
  {failed&&<p>Dieses Bildformat lässt sich auf diesem Gerät nicht anzeigen.</p>}
- <OriginalActions original={blob} name={name}/>
+ <OriginalActions original={blob} name={name}/>{children}
  </dialog>;
 }
