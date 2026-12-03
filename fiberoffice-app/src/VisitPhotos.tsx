@@ -1,5 +1,6 @@
+import {saveBlob} from './save-blob';
 import {useEffect,useRef,useState} from 'react';
-import {operationsClient} from './operations-client';
+import {operationsClient,readPrivateFile} from './operations-client';
 import {cacheViewedOriginal,localOwner,requestRemoval,type Capture,type Route} from './photo-queue';
 import {flushPhotos} from './photo-transfer';
 import {OriginalPhoto} from './OriginalPhoto';
@@ -18,8 +19,9 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
     if(live&&stamp===seq&&route.owner===localOwner()&&!r.error)setRemote(r.data??[]);
    }catch{/* Local originals are usable offline. */}
   };
-  void refresh();window.addEventListener('fiber-photo-synced',refresh);window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
-  return()=>{live=false;active.current=false;window.removeEventListener('fiber-photo-synced',refresh);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
+  const check=()=>{if(document.visibilityState==='visible')void refresh();};
+  const timer=setInterval(check,15000);void refresh();window.addEventListener('fiber-photo-synced',refresh);window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
+  return()=>{clearInterval(timer);live=false;active.current=false;window.removeEventListener('fiber-photo-synced',refresh);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
  },[route.owner,record]);
  const removed=new Set(rows.filter(p=>p.removed).map(p=>p.id));
  const byKey=new Map(rows.filter(p=>!p.removed&&(p.removing||!p.receipt||!remote||!navigator.onLine||remote.some(f=>f.id===p.receipt))).map(p=>[p.id,{photo:p,own:true}]));
@@ -32,8 +34,8 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
   try{
    let blob=p.original;
    if(!blob){
-    const c=await operationsClient();const r=await c.storage.from('operations-files').download([p.tenant,p.record,p.id].join('/'));
-    if(r.error)throw r.error;blob=r.data;
+    if(!p.receipt)throw Error();
+    blob=await readPrivateFile('operations-files',p.receipt);
     if(own&&active.current)void cacheViewedOriginal(p,blob).catch(()=>report('Original geöffnet. Zum Offline-Ansehen fehlt lokaler Speicher.'));
    }
    if(active.current&&route.owner===localOwner())setView({blob,name:p.name});
@@ -44,8 +46,9 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
   try{await requestRemoval(confirm);setRemote(old=>(old??[]).filter(f=>f.id!==confirm.receipt));ask(null);void flushPhotos().catch(()=>{});}
   catch{report('Löschauftrag konnte nicht auf dem Gerät gesichert werden.');}
  }
- return <div className="visit-photos">{[...byKey.values()].map(({photo:p,own})=><article key={p.id} aria-label={p.name}><strong>{p.name}</strong>
+ return <div className="visit-photos">{[...byKey.values()].map(({photo:p,own})=><article key={p.id} aria-label={p.name}><strong>{p.name}</strong>{!p.removing&&<small>{p.receipt?'Vom Server bestätigt':p.error?'Erneuter Versuch ausstehend':'Lokal gesichert · ausstehend'}</small>}
  {p.removing?<p role="status">Löschung vorgemerkt{p.error?' · '+p.error:''}</p>:<div><button type="button" onClick={()=>void open(p,own)}>Original ansehen</button>
+ {p.original&&!p.receipt&&<button type="button" onClick={()=>saveBlob(p.original!,p.name)}>Original sichern</button>}
  {own&&<button type="button" onClick={()=>ask(p)}>Foto löschen</button>}</div>}</article>)}
  {confirm&&<div role="alertdialog" aria-label="Löschung bestätigen"><p>„{confirm.name}“ für diesen Anschluss und im Auftraggeberportal löschen?</p><button type="button" onClick={()=>ask(null)}>Behalten</button><button type="button" onClick={()=>void erase()}>Ja, dieses Foto löschen</button></div>}
  {message&&<p role="status">{message}</p>}{view&&<OriginalPhoto {...view} close={()=>setView(null)}/>}</div>;

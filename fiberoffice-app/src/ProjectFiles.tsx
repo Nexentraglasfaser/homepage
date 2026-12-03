@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Download,Upload,FolderOpen} from 'lucide-react';
-import {operationApi,operationsClient} from './operations-client';
+import {saveBlob} from './PhotoCapture';
+import {operationApi,operationsClient,isLocal,readPrivateFile} from './operations-client';
 import {fileCategories,installerFolders,type ProjectFile} from './project-files';
 export function ProjectFiles({project,projects,canUpload,canRelease=false}:{project?:{id:string;name:string};projects:{id:string;name:string}[];canUpload:boolean;canRelease?:boolean}){
  const [files,setFiles]=useState<ProjectFile[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[uploadCategory,setUploadCategory]=useState(fileCategories[0]);const input=useRef<HTMLInputElement>(null);
@@ -8,7 +9,7 @@ export function ProjectFiles({project,projects,canUpload,canRelease=false}:{proj
  useEffect(()=>{void refresh().catch(e=>setError(e.message));},[]);
  async function upload(list:FileList|null){if(!list||!project||busy)return;const target=project;setBusy(true);setError('');setNotice('');let count=0,duplicates=0;const failures:string[]=[];
  try{for(const file of Array.from(list)){try{const r=await operationApi(`project-upload?project=${target.id}&category=${encodeURIComponent(uploadCategory)}`,{method:'POST',body:file});if(r.duplicate)duplicates++;else count++;}catch(e){failures.push(`${file.name}: ${e instanceof Error?e.message:'Upload fehlgeschlagen'}`);}}await refresh();setNotice(`${target.name}: ${count} Dateien hochgeladen${duplicates?`, ${duplicates} bereits vorhanden`:''}.`);setError(failures.join('\n'));}catch(e){setError(e instanceof Error?e.message:'Dateiliste konnte nicht aktualisiert werden.');}finally{setBusy(false);if(input.current)input.current.value='';}}
- async function download(file:ProjectFile){setError('');try{const {url}=await operationApi('project-file?id='+file.id);const a=document.createElement('a');a.href=url;a.download=file.name;a.rel='noopener';document.body.append(a);a.click();a.remove();}catch(e){setError(e instanceof Error?e.message:'Download fehlgeschlagen');}}
+ async function download(file:ProjectFile){setError('');try{if(!isLocal()){saveBlob(await readPrivateFile('project-files',file.id),file.name);return;}const {url}=await operationApi('project-file?id='+file.id);const a=document.createElement('a');a.href=url;a.download=file.name;a.rel='noopener';document.body.append(a);a.click();a.remove();}catch(e){setError(e instanceof Error?e.message:'Download fehlgeschlagen');}}
  const visible=files.filter(f=>(!project||f.project_id===project.id)&&(!category||f.category===category)&&f.name.toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de'))).sort((a,b)=>a.category.localeCompare(b.category,'de')||a.name.localeCompare(b.name,'de',{numeric:true}));
  return <section className="panel ops-project-files"><h2><FolderOpen size={22}/> Projektdateien · {project?.name||'Alle Projekte'}</h2><p>NVT-Pläne, Spleißpläne und Montageunterlagen für den Einsatz. Dateien sind nur für berechtigte Projektmitglieder zugänglich.</p>
  {error&&<div className="error" role="alert" style={{whiteSpace:'pre-wrap'}}>{error}</div>}{notice&&<div className="success" role="status">{notice}</div>}

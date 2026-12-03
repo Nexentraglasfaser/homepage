@@ -11,5 +11,5 @@ export async function inspectProjectFile(file:File){
  return {mime,sha256};
 }
 
-export const installerFolders={plans:'NVT- und Spleißpläne',locations:'NVT-Standorte',routes:'Lage- und Trassenpläne',other:'Weitere Einsatzunterlagen'} as const;
+export const installerFolders={plans:'NVT- und Spleißpläne',locations:'NVT-Standorte',routes:'Lage- und Trassenpläne',logistics:'Materiallager und Logistik',other:'Weitere Einsatzunterlagen'} as const;
 export type InstallerFolder=keyof typeof installerFolders;

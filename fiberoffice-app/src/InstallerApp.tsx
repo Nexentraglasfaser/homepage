@@ -1,3 +1,5 @@
+import {backgroundSession,schedulePhotos} from './background-session';
+import {allowedArea} from './area-rights';
 import {InstallerDocuments} from './InstallerDocuments';
 import {boundedRead,requiresLogin,temporaryConnectionFailure} from './session-recovery';
 import {InstallApp} from './InstallApp';
@@ -31,6 +33,7 @@ export function InstallerApp(){
  const connectionHint='Verbindung unterbrochen. Die App verbindet sich automatisch wieder.';
  const cancelRetry=()=>{clearTimeout(retry.current);retry.current=undefined;};
  const clear=()=>{
+  if('SyncManager' in window)void backgroundSession(null).catch(()=>{});
   forgetRoute();epoch.current++;flight.current=null;owner.current=null;cancelRetry();
   setAuthenticated(false);setData(null);setMe(null);setSelected(null);setTab('day');setNotice('');setError('');
  };
@@ -83,6 +86,8 @@ export function InstallerApp(){
     if(!current())return;
     setMe(next.me);
     if(!canUseInstallerApp(next.me.role)){setData(null);setSelected(null);setError('');return;}
+    if('SyncManager' in window)await backgroundSession(next.me.canEditStatus?{owner:session.user.id,accessToken:session.access_token,expires:session.expires_at??0}:null).catch(()=>{});
+    if(!current())return;
     if(next.me.canEditStatus){
      const day=berlinDay(),user=session.user.id;
      try{
@@ -117,7 +122,7 @@ export function InstallerApp(){
   active.current=true;
   const check=()=>{if(document.visibilityState==='visible'){cancelRetry();void flushPhotos().catch(()=>{});void refresh();}};
   const suspend=()=>{epoch.current++;flight.current=null;cancelRetry();};
-  const visibility=()=>{if(document.visibilityState==='hidden')suspend();else check();};
+  const visibility=()=>{if(document.visibilityState==='hidden'){suspend();void schedulePhotos().catch(()=>{});}else check();};
   const offline=()=>{suspend();setError(connectionHint);};
   const storage=(event:StorageEvent)=>{
    if(event.key===signedOutHere){
@@ -129,7 +134,9 @@ export function InstallerApp(){
     if(nextUser!==owner.current){clear();setReady(true);if(nextUser)check();}
    }
   };
-  window.addEventListener('storage',storage);
+  const synced=(e:MessageEvent)=>{if(e.data?.type==='fiber-photo-wake')void flushPhotos().catch(()=>{});if(e.data?.type==='fiber-photo-refresh'){window.dispatchEvent(new Event('fiber-photo-change'));window.dispatchEvent(new Event('fiber-photo-synced'));}};
+  navigator.serviceWorker?.addEventListener('message',synced);
+  window.addEventListener('fiber-photo-synced',check);window.addEventListener('storage',storage);
   void refresh();
   const timer=setInterval(check,15000);
   document.addEventListener('visibilitychange',visibility);window.addEventListener('online',check);
@@ -137,7 +144,7 @@ export function InstallerApp(){
   return()=>{
    active.current=false;epoch.current++;flight.current=null;cancelRetry();clearInterval(timer);
    subscription.current?.unsubscribe();subscription.current=null;
-   window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',check);
+   navigator.serviceWorker?.removeEventListener('message',synced);window.removeEventListener('fiber-photo-synced',check);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('online',check);
    window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);window.removeEventListener('pagehide',suspend);window.removeEventListener('offline',offline);
   };
  },[]);
@@ -151,8 +158,10 @@ export function InstallerApp(){
  };
  const login=async()=>{setBusy(true);setError('');try{const {error}=await (await operationsClient()).auth.signInWithPassword({email:installerLoginEmail(email),password});if(error)throw Error('Anmeldung fehlgeschlagen. Bitte Benutzername oder E-Mail und Passwort prüfen.');localStorage.removeItem(signedOutHere);setPassword('');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  const offlineRoute=readRoute();
+ useEffect(()=>{if(tab==='documents'&&me&&!allowedArea(me,'projectFiles'))setTab('day');},[tab,me]);
  if(!data&&offlineRoute&&(!navigator.onLine||error===connectionHint))return <OfflineTour route={offlineRoute} logout={()=>void logout()}/>;
  if(!data)return <main className="installer-login"><Network size={40}/><h1>FiberOffice <span>Connect</span></h1><p>Deine Einsätze. Alles dabei.</p><InstallApp/>{error&&<p role="alert" className="error">{error}</p>}{!ready?<p>Verbindung wird geprüft …</p>:me&&!canUseInstallerApp(me.role)?<><p>Diese App ist für Monteure. Bitte lass dir von der Administration die Rolle „Mitarbeiter – Monteur“ und die passenden Listen freigeben.</p><button onClick={()=>void logout()}>Abmelden</button></>:authenticated!==false?<><p>Die Verbindung ist unterbrochen. Bitte erneut versuchen; eine gespeicherte Anmeldung wird automatisch wiederhergestellt.</p><button onClick={()=>void logout()}>Abmelden</button></>:<form onSubmit={e=>{e.preventDefault();void login();}}><label>Benutzername oder E-Mail<input required type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Passwort<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy?'Anmeldung läuft …':'Anmelden'}</button><small>Nur mit einem von Nexentra angelegten Konto. Keine Selbstregistrierung. Passwort vergessen? Bitte die Administration kontaktieren.</small></form>}{ready&&error&&<button onClick={()=>void refresh()}>Verbindung erneut prüfen</button>}<small>Zum Abrufen und Speichern ist Internet erforderlich.</small></main>;
+ const filesAllowed=allowedArea(me,'projectFiles');
  const records=data.records.filter(inOverview);
- return <div className="ops-shell installer-shell"><header className="installer-header"><div><strong>FiberOffice Connect</strong><small>{me?.role==='admin'?'Administration · Monteuransicht':'Monteur · Nexentra'}</small></div><button aria-label="Abmelden" onClick={()=>void logout()}><LogOut size={20}/></button></header><main className="installer-main"><InstallApp/><div className="installer-title"><h1>{tab==='day'?'Deine Einsätze':tab==='documents'?'Projektunterlagen':'Adressen suchen'}</h1><button aria-label="Aktualisieren" onClick={()=>void refresh()}><RefreshCw size={20}/></button></div><p className="installer-hint">{me?.canEditStatus?'Arbeitsschritte und Dokumentation freigegeben':'Leserechte · Statusänderungen nicht freigegeben'}</p>{error&&!selected&&<p role="status" className="installer-hint">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}{tab==='day'?<StaffDay compact records={records} open={setSelected} loadRecords={readReportRecords}/>:null}{tab==='documents'&&<InstallerDocuments/>}<div hidden={tab!=='search'}><InstallerAddressSearch records={records} open={setSelected}/></div></main><nav className="installer-nav" aria-label="Monteur-Navigation"><button aria-current={tab==='day'?'page':undefined} onClick={()=>setTab('day')}><CalendarDays/>Termine</button><button aria-current={tab==='search'?'page':undefined} onClick={()=>setTab('search')}><Search/>Adressen</button><button aria-current={tab==='documents'?'page':undefined} onClick={()=>setTab('documents')}><FolderOpen/>Projektunterlagen</button></nav>{selected&&me&&<RecordDialog key={selected.id+':'+selected.version} updatedRecord={data.records.find(r=>r.id===selected.id)} loadUpdated={setSelected} connectionHint={error} installerView record={selected} data={data} me={me} close={()=>setSelected(null)} saved={async()=>{await refresh();setSelected(null);setNotice('Gespeichert. Der neue Stand ist im Portal verfügbar.');}}/>}</div>;
+ return <div className="ops-shell installer-shell"><header className="installer-header"><div><strong>FiberOffice Connect</strong><small>{me?.role==='admin'?'Administration · Monteuransicht':'Monteur · Nexentra'}</small></div><button aria-label="Abmelden" onClick={()=>void logout()}><LogOut size={20}/></button></header><main className="installer-main"><InstallApp/><div className="installer-title"><h1>{tab==='day'?'Deine Einsätze':tab==='documents'&&filesAllowed?'Projektunterlagen':'Adressen suchen'}</h1><button aria-label="Aktualisieren" onClick={()=>void refresh()}><RefreshCw size={20}/></button></div><p className="installer-hint">{me?.canEditStatus?'Arbeitsschritte und Dokumentation freigegeben':'Leserechte · Statusänderungen nicht freigegeben'}</p>{error&&!selected&&<p role="status" className="installer-hint">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}{tab==='day'?<StaffDay compact records={records} open={setSelected} loadRecords={readReportRecords}/>:null}{tab==='documents'&&filesAllowed&&<InstallerDocuments projects={data.projects||[]}/>}<div hidden={tab!=='search'}><InstallerAddressSearch records={records} open={setSelected}/></div></main><nav className="installer-nav" aria-label="Monteur-Navigation"><button aria-current={tab==='day'?'page':undefined} onClick={()=>setTab('day')}><CalendarDays/>Termine</button><button aria-current={tab==='search'?'page':undefined} onClick={()=>setTab('search')}><Search/>Adressen</button>{filesAllowed&&<button aria-current={tab==='documents'?'page':undefined} onClick={()=>setTab('documents')}><FolderOpen/>Projektunterlagen</button>}</nav>{selected&&me&&<RecordDialog key={selected.id+':'+selected.version} updatedRecord={data.records.find(r=>r.id===selected.id)} loadUpdated={setSelected} connectionHint={error} installerView record={selected} data={data} me={me} close={()=>setSelected(null)} saved={async()=>{await refresh();setSelected(null);setNotice('Gespeichert. Der neue Stand ist im Portal verfügbar.');}}/>}</div>;
 }

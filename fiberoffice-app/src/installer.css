@@ -67,3 +67,15 @@
 .installer-docs iframe{height:60vh;border:0}
 .installer-sheet{overflow:auto;max-height:55vh}
 .installer-sheet td{padding:4px 8px;border:1px solid #d5e0eb;white-space:nowrap}
+.photo-choices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.photo-choices label{display:inline-flex!important;align-items:center;min-height:44px;padding:0 12px;border:1px solid #9db8d9;border-radius:8px;color:#0d477d;cursor:pointer;position:relative}
+.photo-choices input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+
+.installer-shell,.installer-main,.installer-shell .ops-job-grid,.installer-shell .ops-job,.installer-shell .ops-detail-grid>*{min-width:0;max-width:100%;box-sizing:border-box}
+.installer-main .ops-job-grid{gap:16px}
+.installer-main .ops-job{border:2px solid #111;border-radius:10px;overflow-wrap:anywhere}
+.installer-shell :is(input,textarea,select){max-width:100%;box-sizing:border-box;font-size:max(16px,1em)}
+.installer-shell .ops-job-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.installer-shell .installer-nav button{min-width:0;overflow-wrap:anywhere}
+.installer-shell .ops-detail-grid,.installer-main fieldset{min-inline-size:0}
+.installer-shell .ops-modal{max-inline-size:100%;overflow-wrap:anywhere}

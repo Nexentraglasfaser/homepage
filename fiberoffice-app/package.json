@@ -16,14 +16,15 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.80.0",
-    "fflate": "^0.8.3",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.3",
     "jspdf": "^4.2.1",
     "libheif-js": "1.23.5",
     "lucide-react": "^0.468.0",
     "papaparse": "^5.5.3",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "tus-js-client": "4.3.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",

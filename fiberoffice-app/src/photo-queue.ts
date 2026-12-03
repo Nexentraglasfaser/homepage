@@ -18,7 +18,7 @@ export async function saveCapture(item:Capture){
   const tx=db.transaction('photos','readwrite');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
   tx.objectStore('photos').put(item);
  });
- window.dispatchEvent(new Event(photoChange));
+ globalThis.dispatchEvent(new Event(photoChange));
 }
 export async function captures(owner:string,record:string):Promise<Capture[]>{
  const db=await database();
@@ -38,7 +38,7 @@ export function forgetRoute(){localStorage.removeItem(routeKey);}
 export async function enqueue(route:Route,record:string,file:File){
  if(route.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
  const item:Capture={id:crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original:file};
- await saveCapture(item);
+ await saveCapture(item);return item.id;
 }
 export async function cacheViewedOriginal(photo:Capture,original:Blob){
  if(!photo.receipt||photo.owner!==localOwner())return;
@@ -50,7 +50,7 @@ export async function cacheViewedOriginal(photo:Capture,original:Blob){
   };
   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
  });
- window.dispatchEvent(new Event(photoChange));
+ globalThis.dispatchEvent(new Event(photoChange));
 }
 export async function requestRemoval(item:Capture){
  if(item.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
@@ -63,17 +63,18 @@ export async function requestRemoval(item:Capture){
   };
   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
  });
- window.dispatchEvent(new Event(photoChange));
+ globalThis.dispatchEvent(new Event(photoChange));
 }
 export type SendPhoto=(p:Capture)=>Promise<string>;
-export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Promise<void>){
+export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Promise<void>,priority?:string,activeOwner:()=>Promise<string|undefined>|string|undefined=localOwner){
  const db=await database();
  const ids=await new Promise<IDBValidKey[]>((resolve,reject)=>{
   const req=db.transaction('photos').objectStore('photos').index('owner').getAllKeys(owner);
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });
+ if(priority){const pos=ids.indexOf(priority);if(pos>0)ids.unshift(...ids.splice(pos,1));}
  for(const id of ids){
-  if(localOwner()!==owner)return;
+  if(await activeOwner()!==owner)return;
   const photo=await new Promise<Capture>((resolve,reject)=>{
    const req=db.transaction('photos').objectStore('photos').get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
@@ -90,7 +91,7 @@ export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Pr
     else if(!current.receipt||current.removing)store.put({...current,error});};
    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
   });
-  if(!error)window.dispatchEvent(new Event('fiber-photo-synced'));
-  window.dispatchEvent(new Event(photoChange));
+  if(!error)globalThis.dispatchEvent(new Event('fiber-photo-synced'));
+  globalThis.dispatchEvent(new Event(photoChange));
  }
 }
