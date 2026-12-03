@@ -28,6 +28,7 @@ document.querySelectorAll('[data-slider]').forEach((slider) => {
   const interval = Number(slider.dataset.autoplay) || 6500;
   let activeSlide = 0;
   let autoplay;
+  let visible = false;
   let slideRequest = 0;
 
   const prepareSlide = async (index) => {
@@ -78,7 +79,7 @@ document.querySelectorAll('[data-slider]').forEach((slider) => {
   const stopAutoplay = () => window.clearInterval(autoplay);
   const startAutoplay = () => {
     stopAutoplay();
-    if (!reduceMotion && slides.length > 1) {
+    if (visible && !slider.matches(':hover, :focus-within') && !reduceMotion && slides.length > 1) {
       autoplay = window.setInterval(() => void showSlide(activeSlide + 1), interval);
     }
   };
@@ -111,5 +112,8 @@ document.querySelectorAll('[data-slider]').forEach((slider) => {
 
   void showSlide(0);
   void prepareSlide(1);
-  startAutoplay();
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    startAutoplay();
+  }, { threshold: 0.25 }).observe(slider);
 });

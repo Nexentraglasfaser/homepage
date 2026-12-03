@@ -1,0 +1,22 @@
+.hero-grid { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap:clamp(28px,4vw,70px) }
+.montage { display:grid; grid-template-columns:1.04fr 1fr; grid-template-rows:1.1fr 1fr; gap:5px; height:clamp(345px,33vw,480px); border-radius:20px; overflow:hidden; background:#142b43; box-shadow:0 16px 70px #02102366 }
+.montage figure { position:relative; margin:0; overflow:hidden; min-width:0; min-height:0 }
+.montage figure:first-child { grid-row:span 2 }
+.montage img { width:100%; height:100%; object-fit:cover; display:block }
+.montage figcaption { position:absolute; inset:auto 0 0; padding:24px 12px 12px; color:white; background:linear-gradient(transparent,#071323dc); font:700 15px/1.1 Arial,sans-serif }
+.slider-dots { gap:3px; }
+.slider-dots button { width:16px; height:20px; border-radius:0; background:linear-gradient(#fffd,#fffd) center/100% 3px no-repeat }
+.slider-dots button.active { width:24px; background:linear-gradient(var(--cyan),var(--cyan)) center/100% 4px no-repeat }
+@media(max-width:900px){
+ .hero {padding-top:110px}
+ .hero-grid {grid-template-columns:1fr;gap:0;align-items:start}
+ .hero-copy {display:contents}
+ .hero-copy .eyebrow {order:0}
+ .hero-copy h1 {order:1}
+ .montage {order:2;margin-top:20px;width:100%;height:clamp(175px,35vw,270px);grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr;border-radius:12px}
+ .montage figure:first-child {grid-row:auto}
+ .montage figcaption {font-size:clamp(12px,3vw,16px);padding:24px 8px 10px}
+ .hero-lead {order:3;margin:18px 0 22px}
+ .hero-actions {order:4}
+ .trust-list {order:5}
+}
