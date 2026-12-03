@@ -1,5 +1,5 @@
 export const fileCategories=['NVT- und Trassenpläne','Spleißpläne','Montageanleitungen','Weitere Arbeitsunterlagen'];
-export interface ProjectFile{id:string;project_id:string;name:string;category:string;size:number;created_at:string;sha256:string}
+export interface ProjectFile{id:string;project_id:string;name:string;category:string;size:number;created_at:string;sha256:string;installer_folder?:InstallerFolder|null}
 export async function inspectProjectFile(file:File){
  if(!file.size||file.size>50*1024*1024)throw Error('Die Datei muss zwischen 1 Byte und 50 MB groß sein.');
  const bytes=new Uint8Array(await file.arrayBuffer());const ext=file.name.split('.').pop()?.toLowerCase();
@@ -10,3 +10,6 @@ export async function inspectProjectFile(file:File){
  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
  return {mime,sha256};
 }
+
+export const installerFolders={plans:'NVT- und Spleißpläne',locations:'NVT-Standorte',routes:'Lage- und Trassenpläne',other:'Weitere Einsatzunterlagen'} as const;
+export type InstallerFolder=keyof typeof installerFolders;
