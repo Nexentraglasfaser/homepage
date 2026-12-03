@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState} from 'react';
 import {readPrivateFile} from './operations-client';
 import {berlinDay} from './photo-queue';
 import {readablePhoto} from './photo-display';
@@ -14,23 +14,30 @@ export function photoFolders(records:OperationRecord[],photos=true,documents=fal
 }
 function Photo({file}:{file:Attachment}){
  const [url,setUrl]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const [requested,request]=useState(0);
+ const [expanded,setExpanded]=useState(false),[loading,setLoading]=useState(false);
+ const previewId=useId();
  useEffect(()=>{
+  if(!expanded)return;
   let active=true,preview='';
-  if(requested){
-   setBusy(true);setError('');
-   void fetchOriginal(file.id).then(async blob=>file.mime==='application/pdf'?blob:(await readablePhoto(blob)).display).then(blob=>{
-    if(active){preview=URL.createObjectURL(blob);setUrl(preview);}
-   }).catch(()=>{if(active)setError('Vorschau konnte nicht geladen werden.');}).finally(()=>{if(active)setBusy(false);});
-  }
+  setLoading(true);setError('');
+  void fetchOriginal(file.id).then(async blob=>file.mime==='application/pdf'?blob:(await readablePhoto(blob)).display).then(blob=>{
+   if(active){preview=URL.createObjectURL(blob);setUrl(preview);}
+  }).catch(()=>{if(active)setError('Vorschau konnte nicht geladen werden.');}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;if(preview)URL.revokeObjectURL(preview);};
- },[file.id,requested]);
+ },[file.id,file.mime,expanded]);
+ function togglePreview(){
+  setUrl('');setError('');setExpanded(!expanded);
+ }
  async function download(){
   setError('');setBusy(true);
   try{saveBlob(await fetchOriginal(file.id),file.name);}catch{setError('Download fehlgeschlagen. Bitte Freigabe und Verbindung prüfen.');}finally{setBusy(false);}
  }
  return <article className="ops-source-detail"><strong>{file.name}</strong><p>{file.captured_at?'Aufgenommen':'Hochgeladen'} am {new Date(file.captured_at||file.createdAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</p>
- {url?file.mime==='application/pdf'?<iframe title={file.name} src={url} style={{width:'100%',height:'55vh'}}/>:<img alt={file.name} src={url} style={{width:'100%',maxHeight:320,objectFit:'contain'}} onError={()=>setError('Dieser Browser kann das Bildformat nicht anzeigen. Das Original ist herunterladbar.')}/>:<button disabled={busy} onClick={()=>request(n=>n+1)}>Vorschau öffnen</button>}
+ <button type="button" aria-expanded={expanded} aria-controls={previewId} onClick={togglePreview}>{expanded?'Vorschau schließen':'Vorschau öffnen'}</button>
+ <div id={previewId} hidden={!expanded} aria-busy={expanded&&loading}>
+ {expanded&&loading&&<small role="status">Vorschau wird geladen …</small>}
+ {expanded&&url&&(file.mime==='application/pdf'?<iframe title={file.name} src={url} style={{width:'100%',height:'55vh'}}/>:<img alt={file.name} src={url} style={{width:'100%',maxHeight:320,objectFit:'contain'}} onError={()=>setError('Bildvorschau nicht verfügbar.')}/>)}
+ </div>
  <button disabled={busy} onClick={()=>void download()}>Original herunterladen</button>{error&&<p role="alert">{error}</p>}</article>;
 }
 async function fetchOriginal(id:string){
