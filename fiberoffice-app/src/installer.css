@@ -87,3 +87,7 @@
 .visit-photos .photo-failure {align-items:center;padding:0 8px 8px;color:#8f2f24;}
 .original-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;}
 .original-actions small {flex-basis:100%;}
+
+.installer-language{display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:5px 12px;background:#edf4fc}
+.installer-language button{padding:5px 10px;min-height:36px;border:1px solid #7691ac;border-radius:6px;background:white;color:#163958;font:inherit}
+.installer-language button[aria-pressed=true]{color:white;background:#154f91;border-color:#154f91}

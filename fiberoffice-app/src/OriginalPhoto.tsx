@@ -1,8 +1,10 @@
+import {LanguageSwitch,useInstallerText} from './installer-language';
 import {OriginalActions} from './OriginalActions';
 import {decoderLicense} from './heif-preview';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
 export function OriginalPhoto({blob,display,name,close,children}:{blob:Blob;display:Blob;name:string;close:()=>void;children?:React.ReactNode}){
+ const t=useInstallerText();
  const dialog=useRef<HTMLDialogElement>(null),view=useRef<HTMLDivElement>(null);
  const [url,setUrl]=useState(''),[width,setWidth]=useState(0),[natural,setNatural]=useState(0),[failed,setFailed]=useState(false);
  const pointers=useRef(new Map<number,{x:number;y:number}>());
@@ -23,13 +25,13 @@ export function OriginalPhoto({blob,display,name,close,children}:{blob:Blob;disp
   }else{v.scrollLeft+=last.x-e.clientX;v.scrollTop+=last.y-e.clientY;}
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  }
- return <dialog ref={dialog} className="original-photo" aria-label="Originalfoto prüfen" onCancel={e=>{e.preventDefault();e.stopPropagation();close();}}>
- <header><strong>{name}</strong><button type="button" onClick={close}>Schließen</button></header>
- <div role="group" aria-label="Bildgröße"><button type="button" disabled={!natural} onClick={()=>zoom(width/1.5)}>−</button><button type="button" disabled={!natural} onClick={()=>zoom(natural)}>1:1</button><button type="button" disabled={!natural} onClick={()=>zoom(width*1.5)}>+</button><button type="button" disabled={!natural} onClick={()=>zoom(view.current!.clientWidth)}>Einpassen</button></div>
- <div ref={view} className="original-viewport" tabIndex={0} aria-label="Verschiebbarer Bildausschnitt" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});}} onPointerMove={move} onLostPointerCapture={e=>pointers.current.delete(e.pointerId)}>
+ return <dialog ref={dialog} className="original-photo" aria-label={t("Originalfoto prüfen")} onCancel={e=>{e.preventDefault();e.stopPropagation();close();}}>
+ <header><LanguageSwitch/><strong>{name}</strong><button type="button" onClick={close}>{t("Schließen")}</button></header>
+ <div role="group" aria-label={t("Bildgröße")}><button type="button" disabled={!natural} onClick={()=>zoom(width/1.5)}>−</button><button type="button" disabled={!natural} onClick={()=>zoom(natural)}>1:1</button><button type="button" disabled={!natural} onClick={()=>zoom(width*1.5)}>+</button><button type="button" disabled={!natural} onClick={()=>zoom(view.current!.clientWidth)}>{t("Einpassen")}</button></div>
+ <div ref={view} className="original-viewport" tabIndex={0} aria-label={t("Verschiebbarer Bildausschnitt")} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});}} onPointerMove={move} onLostPointerCapture={e=>pointers.current.delete(e.pointerId)}>
  {url&&<img src={url} alt={name} draggable={false} style={{width:width||'100%'}} onLoad={e=>{setNatural(e.currentTarget.naturalWidth);setWidth(Math.min(e.currentTarget.naturalWidth,view.current!.clientWidth));}} onError={()=>setFailed(true)}/>}</div>
- {display!==blob&&<small>HEIF-Decoder · <a href={decoderLicense} download="libheif-Lizenz.txt">Lizenz</a> · <a href="https://github.com/catdad-experiments/libheif-js" target="_blank" rel="noreferrer">Quellcode</a></small>}
- {failed&&<p>Dieses Bildformat lässt sich auf diesem Gerät nicht anzeigen.</p>}
+ {display!==blob&&<small>{t("HEIF-Decoder · ")}<a href={decoderLicense} download="libheif-Lizenz.txt">{t("Lizenz")}</a> · <a href="https://github.com/catdad-experiments/libheif-js" target="_blank" rel="noreferrer">{t("Quellcode")}</a></small>}
+ {failed&&<p>{t("Dieses Bildformat lässt sich auf diesem Gerät nicht anzeigen.")}</p>}
  <OriginalActions original={blob} name={name}/>{children}
  </dialog>;
 }

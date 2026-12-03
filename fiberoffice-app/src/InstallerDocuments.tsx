@@ -1,3 +1,4 @@
+import {useInstallerText} from './installer-language';
 import {PlanValues,type Row} from './SpliceAllocation';
 import {ProjectPicker} from './ProjectPicker';
 import {useEffect,useState} from 'react';
@@ -7,6 +8,7 @@ import {saveBlob} from './PhotoCapture';
 
 type FileRow={id:string;name:string;mime:string;path:string;installer_folder:InstallerFolder};
 function FileActions({file}:{file:FileRow}){
+ const t=useInstallerText();
  const [open,setOpen]=useState(false),[error,setError]=useState('');
  const [blob,setBlob]=useState<Blob|null>(null),[url,setUrl]=useState(''),[grid,setGrid]=useState<string[][]>([]);
  const [busy,setBusy]=useState(false);
@@ -32,11 +34,12 @@ function FileActions({file}:{file:FileRow}){
   }catch{setError('Datei konnte nicht geöffnet werden. Bitte Projektfreigabe und Verbindung prüfen.');}
   finally{setBusy(false);}
  }
- return <article><strong>{file.name}</strong><div><button disabled={busy} onClick={()=>open?(setOpen(false),setBlob(null),setUrl('')):void get(true)}>{open?'Vorschau schließen':'Ansehen'}</button>
- <button disabled={busy} onClick={()=>void get(false)}>Herunterladen</button></div>{error&&<p role="alert">{error}</p>}
- {open&&(sheet?<><small>Auszug aus dem ersten sichtbaren Tabellenblatt</small><div className="installer-sheet"><table><tbody>{grid.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div></>:url&&(file.mime.startsWith('image/')?<img src={url} alt={file.name}/>:<iframe src={url} title={file.name}/>))}</article>;
+ return <article><strong>{file.name}</strong><div><button disabled={busy} onClick={()=>open?(setOpen(false),setBlob(null),setUrl('')):void get(true)}>{open?t("Vorschau schließen"):t("Ansehen")}</button>
+ <button disabled={busy} onClick={()=>void get(false)}>{t("Herunterladen")}</button></div>{error&&<p role="alert">{t(error)}</p>}
+ {open&&(sheet?<><small>{t("Auszug aus dem ersten sichtbaren Tabellenblatt")}</small><div className="installer-sheet"><table><tbody>{grid.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div></>:url&&(file.mime.startsWith('image/')?<img src={url} alt={file.name}/>:<iframe src={url} title={file.name}/>))}</article>;
 }
 function PlanSearch({project,files}:{project:string;files:FileRow[]}){
+ const t=useInstallerText();
  const [query,setQuery]=useState(''),[page,setPage]=useState(0),[term,setTerm]=useState('');
  const [rows,setRows]=useState<(Row&{source_file:string;plan_address?:string})[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
@@ -50,14 +53,15 @@ function PlanSearch({project,files}:{project:string;files:FileRow[]}){
   finally{if(active)setBusy(false);}})();
   return()=>{active=false;};
  },[project,page,term]);
- return <details><summary>Planbelegung suchen</summary><form onSubmit={e=>{e.preventDefault();setPage(0);setTerm(query.trim());}}>
- <label>Adresse oder Planposition<input value={query} minLength={2} maxLength={120} required onChange={e=>setQuery(e.target.value)}/></label>
- <button>Suchen</button></form>{busy?<p>Suche läuft …</p>:error?<p role="alert">{error}</p>:term&&<>{rows.length===0&&<p>Keine passende Planposition gefunden.</p>}
- {rows.map(r=><article key={r.source_file+r.source_label}><strong>{r.plan_address||'Planposition ohne Adresse'}</strong><PlanValues row={r}/></article>)}
+ return <details><summary>{t("Planbelegung suchen")}</summary><form onSubmit={e=>{e.preventDefault();setPage(0);setTerm(query.trim());}}>
+ <label>{t("Adresse oder Planposition")}<input value={query} minLength={2} maxLength={120} required onChange={e=>setQuery(e.target.value)}/></label>
+ <button>{t("Suchen")}</button></form>{busy?<p>{t("Suche läuft …")}</p>:error?<p role="alert">{t(error)}</p>:term&&<>{rows.length===0&&<p>{t("Keine passende Planposition gefunden.")}</p>}
+ {rows.map(r=><article key={r.source_file+r.source_label}><strong>{r.plan_address||t("Planposition ohne Adresse")}</strong><PlanValues row={r}/></article>)}
  {files.filter(f=>rows.some(r=>r.source_file===f.id)).map(f=><FileActions key={f.id} file={f}/>)}
- {page>0&&<button onClick={()=>setPage(page-1)}>Zurück</button>}{rows.length===25&&<button onClick={()=>setPage(page+1)}>Weitere Planpositionen</button>}</>}</details>;
+ {page>0&&<button onClick={()=>setPage(page-1)}>{t("Zurück")}</button>}{rows.length===25&&<button onClick={()=>setPage(page+1)}>{t("Weitere Planpositionen")}</button>}</>}</details>;
 }
 function FolderList({project}:{project:string}){
+ const t=useInstallerText();
  const [files,setFiles]=useState<FileRow[]|null>(null),[error,setError]=useState(false);
  useEffect(()=>{
   let active=true;void (async()=>{
@@ -66,12 +70,12 @@ function FolderList({project}:{project:string}){
    catch{if(active)setError(true);}
   })();return()=>{active=false;};
  },[project]);
- if(error)return <p role="alert">Projektunterlagen konnten nicht geladen werden.</p>;
- if(!files)return <p role="status">Unterlagen werden geladen …</p>;
- if(!files.length)return <p>Für dieses Projekt sind noch keine Montageunterlagen freigegeben.</p>;
+ if(error)return <p role="alert">{t("Projektunterlagen konnten nicht geladen werden.")}</p>;
+ if(!files)return <p role="status">{t("Unterlagen werden geladen …")}</p>;
+ if(!files.length)return <p>{t("Für dieses Projekt sind noch keine Montageunterlagen freigegeben.")}</p>;
  return <>{files.some(f=>f.installer_folder==='plans')&&<PlanSearch project={project} files={files}/>} {Object.entries(installerFolders).map(([id,label])=>{
   const items=files.filter(f=>f.installer_folder===id);
-  return items.length>0&&<details key={id}><summary>{label} ({items.length})</summary>{items.map(file=><FileActions key={file.id} file={file}/>)}</details>;
+  return items.length>0&&<details key={id}><summary>{t(label)} ({items.length})</summary>{items.map(file=><FileActions key={file.id} file={file}/>)}</details>;
  })}</>;
 }
 export function InstallerDocuments({projects}:{projects:{id:string;name:string}[]}){

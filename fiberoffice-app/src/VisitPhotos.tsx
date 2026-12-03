@@ -1,3 +1,4 @@
+import {useInstallerText} from './installer-language';
 import {Image as ImageIcon} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {operationsClient,readPrivateFile} from './operations-client';
@@ -8,6 +9,7 @@ import {OriginalPhoto} from './OriginalPhoto';
 
 type ServerPhoto={id:string;name:string;path:string;mime:string;created_at:string;captured_at:string|null;own:boolean};
 function Thumbnail({photo}:{photo:Capture}){
+ const t=useInstallerText();
  const ref=useRef<HTMLSpanElement>(null);
  const [url,setUrl]=useState(''),[online,setOnline]=useState(navigator.onLine),[remote,setRemote]=useState(false),[failed,setFailed]=useState(false);
  const hasLocal=Boolean(photo.original);
@@ -29,7 +31,7 @@ function Thumbnail({photo}:{photo:Capture}){
   if(ref.current)observer.observe(ref.current);
   return()=>{live=false;observer.disconnect();if(href)URL.revokeObjectURL(href);};
  },[photo.id,photo.receipt,hasLocal,remote,online]);
- return <span className="photo-thumb" ref={ref}>{url&&!failed?<img src={url} alt="" onError={()=>{if(hasLocal&&!remote)setRemote(true);else setFailed(true);}}/>:<span aria-label={failed?'Vorschau nicht verfügbar':'Vorschau wird geladen'}><ImageIcon aria-hidden="true"/></span>}</span>;
+ return <span className="photo-thumb" ref={ref}>{url&&!failed?<img src={url} alt="" onError={()=>{if(hasLocal&&!remote)setRemote(true);else setFailed(true);}}/>:<span aria-label={failed?t("Vorschau nicht verfügbar"):t("Vorschau wird geladen")}><ImageIcon aria-hidden="true"/></span>}</span>;
 }
 function guidance(error:string){
  if(/No content provided/i.test(error))return 'Der Speicher hat keine Bilddaten erhalten. Bei Empfang erneut versuchen.';
@@ -39,6 +41,7 @@ function guidance(error:string){
  return 'Verbindung prüfen und bei Empfang erneut versuchen.';
 }
 export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:Capture[]}){
+ const t=useInstallerText();
  const [remote,setRemote]=useState<ServerPhoto[]|null>(null),[message,report]=useState('');
  const [view,setView]=useState<{blob:Blob;display:Blob;name:string;photo:Capture;own:boolean}|null>(null),[confirm,ask]=useState<Capture|null>(null);
  const active=useRef(false),opening=useRef(0);
@@ -87,17 +90,17 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
  }
  function close(){ask(null);setView(null);}
  const visible=[...byKey.values()];
- return <div className="visit-photos"><p role="status">{visible.filter(v=>!v.photo.receipt&&!v.photo.removing).length} ausstehend · {visible.filter(v=>v.photo.receipt&&!v.photo.removing).length} vom Server bestätigt</p>{visible.map(({photo:p,own})=>{
+ return <div className="visit-photos"><p role="status">{visible.filter(v=>!v.photo.receipt&&!v.photo.removing).length}{t(" ausstehend · ")}{visible.filter(v=>v.photo.receipt&&!v.photo.removing).length}{t(" vom Server bestätigt")}</p>{visible.map(({photo:p,own})=>{
   const progress=transferStatus(p.id);
-  return <article key={p.id} aria-label={p.name}><button className="photo-tile" type="button" disabled={p.removing} onClick={()=>void open(p,own)} aria-label={'Foto öffnen · '+p.name}>
-  <Thumbnail photo={p}/><span><strong>{p.name}</strong><small>{p.removing?'Löschung vorgemerkt':p.receipt?'Vom Server bestätigt':progress||(!navigator.onLine?'Offline auf diesem Gerät':p.error?'Übertragung ausstehend':'Lokal gespeichert')}</small></span></button>
-  {p.error&&!p.receipt&&!p.removing&&<div className="photo-failure"><small role="status">{displayPhotoError(p.error)} {guidance(p.error)}</small>
-   <button type="button" onClick={()=>void flushPhotos(p.id).catch(()=>report('Erneuter Versuch fehlgeschlagen.'))}>Erneut versuchen</button></div>}
+  return <article key={p.id} aria-label={p.name}><button className="photo-tile" type="button" disabled={p.removing} onClick={()=>void open(p,own)} aria-label={t("Foto öffnen · ")+p.name}>
+  <Thumbnail photo={p}/><span><strong>{p.name}</strong><small>{p.removing?t("Löschung vorgemerkt"):p.receipt?t("Vom Server bestätigt"):t(progress||'')||(!navigator.onLine?t("Offline auf diesem Gerät"):p.error?t("Übertragung ausstehend"):t("Lokal gespeichert"))}</small></span></button>
+  {p.error&&!p.receipt&&!p.removing&&<div className="photo-failure"><small role="status">{t(displayPhotoError(p.error))} {t(guidance(p.error))}</small>
+   <button type="button" onClick={()=>void flushPhotos(p.id).catch(()=>report('Erneuter Versuch fehlgeschlagen.'))}>{t("Erneut versuchen")}</button></div>}
   </article>;
  })}
- {message&&<p role="status">{message}</p>}
- {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{view.own&&(confirm?<div role="alertdialog" aria-label="Löschung bestätigen">
- <p>{rows.find(p=>p.id===confirm.id)?.receipt||confirm.receipt?'Dieses bestätigte Foto auch im Auftraggeberportal löschen?':'Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.'}</p>
- <button type="button" onClick={()=>ask(null)}>Behalten</button><button type="button" onClick={()=>void erase()}>Ja, dieses Foto löschen</button></div>:<button type="button" onClick={()=>ask(view.photo)}>Foto löschen</button>)}</OriginalPhoto>}
+ {message&&<p role="status">{t(message)}</p>}
+ {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{view.own&&(confirm?<div role="alertdialog" aria-label={t("Löschung bestätigen")}>
+ <p>{rows.find(p=>p.id===confirm.id)?.receipt||confirm.receipt?t("Dieses bestätigte Foto auch im Auftraggeberportal löschen?"):t("Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.")}</p>
+ <button type="button" onClick={()=>ask(null)}>{t("Behalten")}</button><button type="button" onClick={()=>void erase()}>{t("Ja, dieses Foto löschen")}</button></div>:<button type="button" onClick={()=>ask(view.photo)}>{t("Foto löschen")}</button>)}</OriginalPhoto>}
  </div>;
 }

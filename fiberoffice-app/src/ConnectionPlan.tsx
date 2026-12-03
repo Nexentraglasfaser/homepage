@@ -1,3 +1,4 @@
+import {useInstallerText} from './installer-language';
 import {CabinetRoute} from './JobRoutes';
 import {distributorLocation, locationForDistributor} from './distributor-location';
 import type {OperationRecord} from './operations-model';
@@ -25,43 +26,45 @@ function verified(value?: Evidence) {
 }
 
 function Source({value}: {value?: Evidence}) {
+ const t=useInstallerText();
   if (!value?.source) return null;
-  return <details><summary>Quelle</summary><small>{value.source}</small></details>;
+  return <details><summary>{t("Quelle")}</summary><small>{value.source}</small></details>;
 }
 
 function CassetteDetails({box, candidate}: {box?: Cassette; candidate: boolean}) {
+ const t=useInstallerText();
   return <div>
-    <h3>Kassette</h3>
-    {(box?.planSide || box?.planPosition) && <p>{candidate && 'Vorläufig · '}
-      Planseite {box.planSide || 'offen'} · Planposition {box.planPosition || 'offen'}
+    <h3>{t("Kassette")}</h3>
+    {(box?.planSide || box?.planPosition) && <p>{candidate && t("Vorläufig · ")}{t("Planseite ")}{box.planSide || t("offen")}{t(" · Planposition ")}{box.planPosition || t("offen")}
     </p>}
-    <p>{verified(box) && box?.side && <>Seite {box.side} · </>}
-      Physische Kassette {verified(box) && box?.number ? box.number : 'offen'}</p>
+    <p>{verified(box) && box?.side && <>{t("Seite ")}{box.side} · </>}{t("Physische Kassette ")}{verified(box) && box?.number ? box.number : t("offen")}</p>
     <Source value={box}/>
   </div>;
 }
 
 function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['splice']; project: string; candidate: boolean}) {
+ const t=useInstallerText();
   const rows = splice?.rows?.length ? splice.rows : splice ? [splice] : [];
-  return <div><h3>Spleißen an</h3>
+  return <div><h3>{t("Spleißen an")}</h3>
     {rows.length ? rows.map((row, i) => {
       const evidence = {status: row.status ?? splice?.status, source: row.source ?? splice?.source};
       const fields = [['MUX', row.mux], ['Splitter', row.splitter], ['Port/Ausgang', row.port],
         ['Eingangsfaser', row.inputFiber], ['Kundenfaser', row.customerFiber]];
       const planOnly = project !== 'Dortmund' && !candidate && evidence.status === 'provisional' && Boolean(evidence.source);
-      const labels = fields.filter(([, value]) => value).map(([label, value]) => label + ' ' + value);
+      const labels = fields.filter(([, value]) => value).map(([label, value]) => t(label!) + ' ' + value);
       return <div key={i}>
         {(verified(evidence) && !candidate) || planOnly
-          ? <>{planOnly && <p><strong>Planbelegung · Freigabe und Belegung vor Ort prüfen</strong></p>}{labels.length > 0 && <p>{labels.join(' · ')}</p>}
-              {row.target && <p>{row.target}</p>}{!labels.length && !row.target && <p>Spleißziel offen</p>}</>
-          : <p>Spleißziel offen · Zuordnung prüfen</p>}
+          ? <>{planOnly && <p><strong>{t("Planbelegung · Freigabe und Belegung vor Ort prüfen")}</strong></p>}{labels.length > 0 && <p>{labels.join(' · ')}</p>}
+              {row.target && <p>{row.target}</p>}{!labels.length && !row.target && <p>{t("Spleißziel offen")}</p>}</>
+          : <p>{t("Spleißziel offen · Zuordnung prüfen")}</p>}
         <Source value={evidence}/>
       </div>;
-    }) : <p>{project === 'Dortmund' ? 'Splitter / Faser offen' : 'MUX / Splitter offen'}</p>}
+    }) : <p>{project === 'Dortmund' ? t("Splitter / Faser offen") : t("MUX / Splitter offen")}</p>}
   </div>;
 }
 
 export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {
+ const t=useInstallerText();
   if (!hasPlanProject(record.project)) return null;
   const stored = record.connectionPlan;
   const house = stored?.documentedHouse;
@@ -77,19 +80,19 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
   const candidate = Boolean(network && !verified(network));
   const location = network ? (!network.location && locationForDistributor(record, network.code)) : distributorLocation(record);
   const documentedSite = network?.location && network.locationStatus === 'verified' && network.locationSource?.trim();
-  return <section aria-label="Anschlusstechnik" className="connection-plan">
-    <div><h3>Netzverteiler</h3>
+  return <section aria-label={t("Anschlusstechnik")} className="connection-plan">
+    <div><h3>{t("Netzverteiler")}</h3>
       {network ? <>
-        <p>{candidate && !documentedSite && 'Vorläufig · '}{network.code || 'Kennung offen'}</p>
-        {documentedSite && <small>{candidate ? 'Hauszuordnung vorläufig' : 'Hauszuordnung bestätigt'}</small>}
-        {plan?.officialReference && <p>Anschluss {plan.officialReference}</p>}
-        <p>{documentedSite && <strong>Schrankstandort laut Plan<br/></strong>}{network.location ? <>
-          {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && 'Vorläufiger Standort · '}
-          {navigation ? <CabinetRoute location={network.location} network={network} project={record.project}/> : network.location}</> : navigation && network.coordinates ? <CabinetRoute location="Schrankkoordinaten" network={network} project={record.project}/> : location ? <>Standorthinweis aus Bestand · {navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : 'Standortadresse offen'}</p>
-        {documentedSite && <small>Quelle: {documentedSite}</small>}
+        <p>{candidate && !documentedSite && t("Vorläufig · ")}{network.code || t("Kennung offen")}</p>
+        {documentedSite && <small>{candidate ? t("Hauszuordnung vorläufig") : t("Hauszuordnung bestätigt")}</small>}
+        {plan?.officialReference && <p>{t("Anschluss ")}{plan.officialReference}</p>}
+        <p>{documentedSite && <strong>{t("Schrankstandort laut Plan")}<br/></strong>}{network.location ? <>
+          {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && t("Vorläufiger Standort · ")}
+          {navigation ? <CabinetRoute location={network.location} network={network} project={record.project}/> : network.location}</> : navigation && network.coordinates ? <CabinetRoute location="Schrankkoordinaten" network={network} project={record.project}/> : location ? <>{t("Standorthinweis aus Bestand · ")}{navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : t("Standortadresse offen")}</p>
+        {documentedSite && <small>{t("Quelle: ")}{documentedSite}</small>}
         {!compact && <Source value={network}/>}
-      </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
-        {location && location !== 'Adresse nicht hinterlegt' ? <>Standorthinweis aus Bestand · {navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : 'Standortadresse offen'}</p>}
+      </> : <p>{record.nvt ? t("Listenangabe · ") + record.nvt : t("Kennung offen")}<br/>
+        {location && location !== 'Adresse nicht hinterlegt' ? <>{t("Standorthinweis aus Bestand · ")}{navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : t("Standortadresse offen")}</p>}
     </div>
     {!compact && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
       <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate}/></>}

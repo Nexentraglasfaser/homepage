@@ -72,10 +72,13 @@ function Bundle({entries,label}:{entries:Entry[];label:string}){
 function group(entries:Entry[],key:(e:Entry)=>string){
  const map=new Map<string,Entry[]>();for(const e of entries){const id=key(e);const list=map.get(id)??[];list.push(e);map.set(id,list);}return map;
 }
-export function Documentation({records,project,allowPhotos,allowDocs}:{records:OperationRecord[];project:string;allowPhotos:boolean;allowDocs:boolean}){
- const [kind,setKind]=useState<'all'|'photos'|'documents'>('all');
+import {readNavigation,saveNavigation} from './dashboard-navigation';
+export function Documentation({records,project,allowPhotos,allowDocs,storageKey}:{storageKey:string;records:OperationRecord[];project:string;allowPhotos:boolean;allowDocs:boolean}){
+ const [saved]=useState(()=>readNavigation(storageKey));
+ const [kind,setKind]=useState<'all'|'photos'|'documents'>(allowPhotos&&allowDocs&&(saved.kind==='photos'||saved.kind==='documents')?saved.kind:'all');
  const entries=useMemo(()=>photoFolders(records,allowPhotos&&kind!=='documents',allowDocs&&kind!=='photos'),[records,kind,allowPhotos,allowDocs]);
- const [chosenDay,setDay]=useState(''),[chosenRecord,setRecord]=useState(''),[oldest,setOldest]=useState(false);
+ const [chosenDay,setDay]=useState(typeof saved.day==='string'?saved.day:''),[chosenRecord,setRecord]=useState(typeof saved.record==='string'?saved.record:''),[oldest,setOldest]=useState(saved.oldest===true);
+ useEffect(()=>{saveNavigation(storageKey,{kind,day:chosenDay,record:chosenRecord,oldest});},[storageKey,kind,chosenDay,chosenRecord,oldest]);
  const days=group(entries.filter(e=>e.record.project===project),e=>e.day);
  const newest=[...days.keys()].sort().at(-1)??'';
  const day=days.has(chosenDay)?chosenDay:newest;
