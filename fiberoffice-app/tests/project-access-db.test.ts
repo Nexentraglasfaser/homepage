@@ -283,3 +283,25 @@ it('confirms one captured original across retry and enforces disjoint GU access 
  await grant('photo-gu23@test.invalid',[]);
  expect((await as(23,'select id from storage.objects where name=$1',[path])).rows).toHaveLength(0);
 });
+
+it('retiring a photo is owner-only and fences off late uploads and registrations',async()=>{
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612030002_photo_removal.sql',import.meta.url),'utf8'));
+ const rec=(await as(1,"select id from ops_records where project='Duraku' limit 1")).rows[0].id;
+ const key=id(98),path=[id(10),rec,key].join('/');
+ const erase=(n:number,k=key)=>as(n,'select ops_remove_photo($1,$2)',[rec,k]);
+ await grant('photo-gu23@test.invalid',[id(30)]);
+ await expect(erase(23)).rejects.toThrow();
+ const mine=(await as(1,'select own from ops_record_photos($1) where path=$2',[rec,path])).rows;
+ expect(mine).toEqual([{own:true}]);
+ await as(1,"select ops_set_user_role($1,'installer')",['photo-gu23@test.invalid']);
+ await as(1,"select ops_permissions($1,true)",['photo-gu23@test.invalid']);
+ await expect(erase(23)).rejects.toThrow(); // installer with rights, different owner
+ await erase(1);await erase(1);
+ expect((await as(23,'select * from storage.objects where name=$1',[path])).rows).toHaveLength(0);
+ expect((await as(1,'select * from ops_files where path=$1',[path])).rows).toHaveLength(0);
+ await expect(as(1,"select ops_confirm_photo($1,$2,$3,'2026-12-02T23:10:00Z','Test.jpg')",[id(1),rec,key])).rejects.toThrow();
+ await as(1,'delete from storage.objects where name=$1',[path]);
+ expect((await as(1,'select ops_photo_removed($1,$2) ok',[rec,key])).rows[0].ok).toBe(true);
+ const late=id(99);await erase(1,late);
+ await expect(as(1,"insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[[id(10),rec,late].join('/'),id(1),{mimetype:'image/jpeg',size:10}])).rejects.toThrow();
+});

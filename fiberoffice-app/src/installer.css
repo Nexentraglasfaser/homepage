@@ -44,3 +44,14 @@
   flex-direction: row; align-items: center; gap: 9px; min-height: 44px; margin: 0;
 }
 .installer-shell .ops-dialog input[type="checkbox"] {width: 20px; height: 20px; flex: none; accent-color: #155fc0;}
+
+.original-photo {box-sizing:border-box;width:min(96vw,900px);max-width:96vw;padding:12px;border:0;border-radius:12px;}
+.original-photo::backdrop {background:#0b1528cc;}
+.original-photo header,.original-photo [role="group"] {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.original-photo header {justify-content:space-between;overflow-wrap:anywhere;}
+.original-photo button {min-height:44px;}
+.original-viewport {height:60vh;height:60dvh;overflow:auto;touch-action:none;overscroll-behavior:contain;background:#182331;cursor:grab;}
+.original-viewport img {display:block;max-width:none!important;max-height:none!important;height:auto;user-select:none;}
+.visit-photos article {padding:8px 0;border-bottom:1px solid #d5deeb;overflow-wrap:anywhere;}
+.visit-photos article div,.visit-photos [role="alertdialog"] {display:flex;flex-wrap:wrap;gap:8px;}
+.visit-photos [role="alertdialog"] p {width:100%;}

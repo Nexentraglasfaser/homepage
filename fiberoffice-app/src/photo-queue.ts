@@ -1,7 +1,7 @@
 export const photoChange='fiber-photo-change';
 export type Visit={id:string;address:string;project:string};
 export type Route={owner:string;tenant:string;day:string;visits:Visit[]};
-export type Capture={id:string;owner:string;tenant:string;record:string;taken:string;name:string;mime:string;original?:Blob;receipt?:string;error?:string};
+export type Capture={id:string;owner:string;tenant:string;record:string;taken:string;name:string;mime:string;original?:Blob;receipt?:string;removing?:boolean;removed?:boolean;error?:string};
 let opening:Promise<IDBDatabase>|undefined;
 function database(){
  if(!opening) opening=new Promise<IDBDatabase>((resolve,reject)=>{
@@ -40,8 +40,33 @@ export async function enqueue(route:Route,record:string,file:File){
  const item:Capture={id:crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original:file};
  await saveCapture(item);
 }
+export async function cacheViewedOriginal(photo:Capture,original:Blob){
+ if(!photo.receipt||photo.owner!==localOwner())return;
+ const db=await database();
+ await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(photo.id);
+  req.onsuccess=()=>{const current:Capture|undefined=req.result;
+   if(!current||(!current.removed&&!current.removing&&current.receipt===photo.receipt&&!current.original))store.put({...photo,original});
+  };
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+ });
+ window.dispatchEvent(new Event(photoChange));
+}
+export async function requestRemoval(item:Capture){
+ if(item.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
+ const db=await database();
+ await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(item.id);
+  req.onsuccess=()=>{const current:Capture=req.result??item;
+   if(current.owner!==item.owner||current.record!==item.record){tx.abort();return;}
+   store.put({...current,removing:true,error:undefined});
+  };
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+ });
+ window.dispatchEvent(new Event(photoChange));
+}
 export type SendPhoto=(p:Capture)=>Promise<string>;
-export async function deliver(owner:string,send:SendPhoto){
+export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Promise<void>){
  const db=await database();
  const ids=await new Promise<IDBValidKey[]>((resolve,reject)=>{
   const req=db.transaction('photos').objectStore('photos').index('owner').getAllKeys(owner);
@@ -52,16 +77,20 @@ export async function deliver(owner:string,send:SendPhoto){
   const photo=await new Promise<Capture>((resolve,reject)=>{
    const req=db.transaction('photos').objectStore('photos').get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
-  if(!photo?.original)continue;
+  if(!photo||photo.removed||(!photo.removing&&(photo.receipt||!photo.original)))continue;
   let receipt:string|undefined,error:string|undefined;
-  try{receipt=await send(photo);if(!receipt)throw Error('Serverbestätigung fehlt.');}
+  try{if(photo.removing){await remove(photo);}else receipt=await send(photo);if(!photo.removing&&!receipt)throw Error('Serverbestätigung fehlt.');}
   catch(e){error=(e as Error)?.message||'Übertragung unterbrochen';if(photo.error===error)continue;}
   // Re-read inside the write transaction: an older failure must never undo another tab's receipt.
   await new Promise<void>((resolve,reject)=>{
    const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(id);
-   req.onsuccess=()=>{const current:Capture=req.result;if(current?.original)store.put(receipt?{...current,receipt,original:undefined,error:undefined}:{...current,error});};
+   req.onsuccess=()=>{const current:Capture=req.result;if(!current||Boolean(current.removing)!==Boolean(photo.removing))return;
+    if(photo.removing&&!error)store.put({...current,original:undefined,receipt:undefined,removed:true,removing:false,error:undefined});
+    else if(receipt)store.put({...current,receipt,error:undefined});
+    else if(!current.receipt||current.removing)store.put({...current,error});};
    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
   });
+  if(!error)window.dispatchEvent(new Event('fiber-photo-synced'));
   window.dispatchEvent(new Event(photoChange));
  }
 }

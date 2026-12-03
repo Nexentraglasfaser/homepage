@@ -1,3 +1,4 @@
+import {VisitPhotos} from './VisitPhotos';
 import {useEffect,useRef,useState} from 'react';
 import {captures,enqueue,localOwner,photoChange,readRoute,type Capture,type Route} from './photo-queue';
 import {flushPhotos} from './photo-transfer';
@@ -25,7 +26,8 @@ export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Ro
  return <section aria-label="Fotodokumentation"><h4>Fotos zum Anschluss</h4>
  <label>Foto aufnehmen<input aria-label="Foto aufnehmen" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);void navigator.storage?.persist?.().catch(()=>{});}}/></label>
  <label>Vorhandene Fotos auswählen<input type="file" multiple accept="image/*" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);}}/></label>
- <p role="status">{message} {rows.filter(p=>p.original).length} ausstehend · {rows.filter(p=>p.receipt).length} vom Server bestätigt</p>
+ <p role="status">{message} {rows.filter(p=>p.original&&!p.receipt&&!p.removing).length} ausstehend · {rows.filter(p=>p.receipt&&!p.removing).length} vom Server bestätigt</p>
+ <VisitPhotos route={route} record={record} rows={rows}/>
  {retry.current.length>0&&!busy&&<><button type="button" onClick={()=>void take(retry.current)}>Speichern erneut versuchen</button>{retry.current.map((f,i)=><button type="button" key={i} onClick={()=>saveBlob(f,f.name)}>Original sichern · {f.name}</button>)}</>}
  {rows.filter(p=>p.error&&p.original).map(p=><p key={p.id}>{p.name} · {p.error} <button type="button" onClick={()=>saveBlob(p.original!,p.name)}>Original sichern</button></p>)}
  </section>;
