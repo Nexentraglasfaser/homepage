@@ -10,13 +10,14 @@ type Splice = Evidence & {
 type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
 export type ConnectionPlan = {
   project: string; reference: string; recordId?: string; officialReference?: string;
+  documentedHouse?: {street:string; number:string; postcode:string; city:string};
   network?: Evidence & {code?: string; location?: string; coordinates?: {lat:number;lng:number}; locationStatus?: Evidence['status']; locationSource?: string};
   cassette?: Cassette;
   splice?: Splice & {rows?: Splice[]};
 };
 
 export function hasPlanProject(project: string) {
-  return ['Dortmund', 'Münster', 'Bad Sassendorf'].includes(project);
+  return ['Dortmund', 'Münster', 'Bad Sassendorf', 'Recklinghausen-Süd'].includes(project);
 }
 
 function verified(value?: Evidence) {
@@ -63,7 +64,14 @@ function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['s
 export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {
   if (!hasPlanProject(record.project)) return null;
   const stored = record.connectionPlan;
-  const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(record.id && stored?.recordId === record.id && stored.officialReference && !stored.reference);
+  const house = stored?.documentedHouse;
+  const matchesDocumentedHouse = house && ['street','number','postcode','city'].every(key => {
+    const field = key as keyof typeof house;
+    return Boolean(house[field]) && house[field] === record[field];
+  });
+  const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(
+    record.id && stored?.recordId === record.id && !stored.reference && (stored.officialReference || matchesDocumentedHouse)
+  );
   const plan = sameAddress && stored?.project === record.project ? stored : undefined;
   const network = plan?.network;
   const candidate = Boolean(network && !verified(network));
@@ -83,7 +91,7 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
       </> : <p>{record.nvt ? 'Listenangabe · ' + record.nvt : 'Kennung offen'}<br/>
         {location && location !== 'Adresse nicht hinterlegt' ? <>Standorthinweis aus Bestand · {navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : 'Standortadresse offen'}</p>}
     </div>
-    {!compact && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
+    {!compact && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
       <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate}/></>}
   </section>;
 }

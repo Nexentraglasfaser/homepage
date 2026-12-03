@@ -45,3 +45,27 @@ it('shows verified cabinet location and source directly on tour cards for either
     expect(card).toContain('Quelle: Spleißplan Test · N5');
   }
 });
+
+it('links the verified Recklinghausen cabinet in both views using its own destination', () => {
+  const rePlan = {project:'Recklinghausen-Süd', reference:'HA-test', network:{
+    ...verified, code:'NVT 007', location:'Klinkerstraße 2, 45663 Recklinghausen',
+    locationStatus:'verified' as const, locationSource:'Ausführungsplan Los 1'
+  }};
+  const record = {...job, project:rePlan.project, reference:rePlan.reference, connectionPlan:rePlan};
+  for (const compact of [false,true]) {
+    const view = renderToStaticMarkup(<ConnectionDetails record={record} compact={compact} navigation/>);
+    expect(view).toContain('Klinkerstra%C3%9Fe+2%2C+45663+Recklinghausen');
+    expect(view).toContain('NVT 007');
+    expect(view).not.toContain('Spleißen an');
+  }
+  expect(html({...record, reference:'Andere-ID'})).not.toContain('Klinkerstraße');
+});
+it('binds a documented house without an operator ID to its record and full address', () => {
+  const house = {street:'Testweg',number:'9',city:'Recklinghausen',postcode:'45663'};
+  const r = {...job,...house,project:'Recklinghausen-Süd',id:'r-9',reference:''};
+  const record = {...r,connectionPlan:{...plan,project:r.project,reference:'',recordId:r.id,documentedHouse:house}};
+  expect(html(record)).toContain('NVT-Test');
+  for(const changed of [{id:'r-2'},{number:'9a'},{postcode:'45665'},{reference:'HA-neu'}]){
+    expect(html({...record,...changed})).not.toContain('NVT-Test');
+  }
+});
