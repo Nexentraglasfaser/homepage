@@ -260,3 +260,26 @@ it('scopes project readers and rejects imports, status changes, uploads and self
  await grant(email,[]);
  expect((await as(903,'select * from public.ops_records')).rows).toHaveLength(0);
 });
+
+it('confirms one captured original across retry and enforces disjoint GU access to metadata and bytes',async()=>{
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612030001_capture_photos.sql',import.meta.url),'utf8'));
+ for(const n of [23,24]){
+  const email='photo-gu'+n+'@test.invalid';
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id(n),email]);
+  await db.query("insert into ops_members(user_id,tenant_id,email,role,can_edit_status) values($1,$2,$3,'gu',false)",[id(n),id(10),email]);
+  await grant(email,[id(n===23?30:31)]);
+ }
+ const rec=(await as(1,"select id from ops_records where project='Duraku' limit 1")).rows[0].id;
+ const key=id(98),path=[id(10),rec,key].join('/');
+ await as(1,"insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[path,id(1),{mimetype:'image/jpeg',size:2000}]);
+ const confirm=(user:number,owner:number)=>as(user,"select ops_confirm_photo($1,$2,$3,'2026-12-02T23:10:00Z','Test.jpg') as id",[id(owner),rec,key]);
+ expect((await confirm(1,1)).rows).toEqual((await confirm(1,1)).rows);
+ expect((await as(1,"select id from ops_audits where after_data->>'path'=$1",[path])).rows).toHaveLength(1);
+ for(const [account,count] of [[23,1],[24,0]]){
+  expect((await as(account,'select id from ops_files where path=$1',[path])).rows).toHaveLength(count);
+  expect((await as(account,'select id from storage.objects where name=$1',[path])).rows).toHaveLength(count);
+ }
+ await expect(confirm(23,1)).rejects.toThrow();
+ await grant('photo-gu23@test.invalid',[]);
+ expect((await as(23,'select id from storage.objects where name=$1',[path])).rows).toHaveLength(0);
+});

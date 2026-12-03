@@ -14,6 +14,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.80.0
         version: 2.119.0
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
