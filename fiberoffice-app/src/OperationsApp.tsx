@@ -1,3 +1,4 @@
+import {PhotoArchive} from './PhotoArchive';
 import {Documentation} from './Documentation';
 import {PhotoCapture} from './PhotoCapture';
 import {distributorLocation} from './distributor-location';
@@ -69,7 +70,7 @@ export function OperationsApp(){
  {data&&<><div className="ops-status-heading"><div><strong>Statusübersicht · {project||'Alle Projekte'} · {'Gesamt'}</strong></div><button onClick={()=>{resetFilters();setScheduledOnly(true);setView('appointments');}}><CalendarDays size={16}/> Terminiert · {statusSummary.scheduled}</button><span className={statusSummary.balanced?'ops-total-ok':'error'}>{statusSummary.balanced?<CheckCircle2 size={16}/>:<AlertTriangle size={16}/>} {statusSummary.total} Adressen gesamt</span></div>
  <section className="ops-metrics" aria-label="Vollständige Statusverteilung">{[['Fertiggestellt',CheckCircle2],['Fehlerstelle',AlertTriangle],['Offen',Clock3],['Storniert',CircleX],['Klärungsbedarf',HelpCircle]].map(([s,I])=>{const Icon=I as typeof Building2,key=s as keyof typeof counts;return <button className={status===key&&!scheduledOnly?'selected':''} aria-pressed={status===key&&!scheduledOnly} key={key} onClick={()=>{const active=status===key&&!scheduledOnly;resetFilters();setStatus(active?'':key);setView('customers');}}><Icon/><div><small>{key}</small><strong>{counts[key]}</strong></div></button>;})}</section>
  <button onClick={()=>openCustomers(project)}>Kundenliste öffnen · {statusSummary.total} Adressen <ArrowUpRight size={16}/></button></>}</>}
- {view==='documentation'&&<Documentation key={me.email} records={records}/>}
+ {view==='documentation'&&<><Documentation key={me.email} records={records}/>{me.role==='admin'&&<PhotoArchive key={me.email}/>}</>}
  {view==='files'&&<ProjectFiles project={selectedProject} projects={projects} canUpload={canCreate}/>}
  {view!=='overview'&&view!=='files'&&view!=='documentation'&&view!=='staff'&&<>
  <div className="ops-list-project"><label>Projekt<select aria-label="Projekt auswählen" value={project} onChange={e=>{setProject(e.target.value);setNvt('');setPage(0);}}><option value="">Alle Projekte</option>{projectNames.map(p=><option key={p}>{p}</option>)}</select></label><span>{scopedRecords.length} Kunden gesamt · {rows.length} in dieser Auswahl</span></div>
