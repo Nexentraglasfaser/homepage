@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {readPrivateFile} from './operations-client';
 import {berlinDay} from './photo-queue';
+import {readablePhoto} from './photo-display';
 import {saveBlob} from './PhotoCapture';
 import type {OperationRecord} from './operations-model';
 
@@ -18,7 +19,7 @@ function Photo({file}:{file:Attachment}){
   let active=true,preview='';
   if(requested){
    setBusy(true);setError('');
-   void fetchOriginal(file.id).then(blob=>{
+   void fetchOriginal(file.id).then(async blob=>file.mime==='application/pdf'?blob:(await readablePhoto(blob)).display).then(blob=>{
     if(active){preview=URL.createObjectURL(blob);setUrl(preview);}
    }).catch(()=>{if(active)setError('Vorschau konnte nicht geladen werden.');}).finally(()=>{if(active)setBusy(false);});
   }
@@ -59,15 +60,18 @@ function group(entries:Entry[],key:(e:Entry)=>string){
 export function Documentation({records,project,allowPhotos,allowDocs}:{records:OperationRecord[];project:string;allowPhotos:boolean;allowDocs:boolean}){
  const [kind,setKind]=useState<'all'|'photos'|'documents'>('all');
  const entries=useMemo(()=>photoFolders(records,allowPhotos&&kind!=='documents',allowDocs&&kind!=='photos'),[records,kind,allowPhotos,allowDocs]);
- const [day,setDay]=useState(''),[record,setRecord]=useState(''),[oldest,setOldest]=useState(false);
+ const [chosenDay,setDay]=useState(''),[chosenRecord,setRecord]=useState(''),[oldest,setOldest]=useState(false);
  const days=group(entries.filter(e=>e.record.project===project),e=>e.day);
+ const newest=[...days.keys()].sort().at(-1)??'';
+ const day=days.has(chosenDay)?chosenDay:newest;
  const addresses=group(days.get(day)??[],e=>e.record.id);
+ const record=addresses.has(chosenRecord)?chosenRecord:(addresses.size===1?[...addresses.keys()][0]:'');
  const dates=[...days.keys()].sort();if(!oldest)dates.reverse();
  return <section className="panel" aria-label="Dokumentation und Fotos">
  {allowPhotos&&allowDocs&&<label>Dateityp<select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setDay('');setRecord('');}}><option value="all">Alle</option><option value="photos">Fotos</option><option value="documents">Dokumentation (PDF)</option></select></label>}
  {!dates.length&&<p>Für {project} sind in dieser Auswahl noch keine Dateien hinterlegt.</p>}
- {dates.length>0&&<><label>Einsatztag<select value={day} onChange={e=>{setDay(e.target.value);setRecord('');}}><option value="">Tag auswählen</option>{dates.map(d=><option key={d} value={d}>{d.split('-').reverse().join('.')} · {days.get(d)!.length} Dateien</option>)}</select></label><button onClick={()=>setOldest(!oldest)}>{oldest?'Älteste zuerst':'Neueste zuerst'}</button></>}
- {day&&<label>Anschlussadresse<select value={record} onChange={e=>setRecord(e.target.value)}><option value="">Adresse auswählen</option>{[...addresses.entries()].map(([id,rows])=>({id,label:[rows[0].record.street,rows[0].record.number,rows[0].record.postcode,rows[0].record.city].filter(Boolean).join(' '),count:rows.length})).sort((a,b)=>a.label.localeCompare(b.label,'de',{numeric:true})).map(a=><option key={a.id} value={a.id}>{a.label} · {a.count} Dateien</option>)}</select></label>}
+ {dates.length>0&&<><label>Einsatztag<select value={day} onChange={e=>{setDay(e.target.value);setRecord('');}}><option value="">Tag auswählen</option>{dates.map(d=><option key={d} value={d}>{d.split('-').reverse().join('.')} · {days.get(d)!.length} {days.get(d)!.length===1?'Datei':'Dateien'}</option>)}</select></label><button onClick={()=>setOldest(!oldest)}>{oldest?'Älteste zuerst':'Neueste zuerst'}</button></>}
+ {day&&<label>Anschlussadresse<select value={record} onChange={e=>setRecord(e.target.value)}><option value="">Adresse auswählen</option>{[...addresses.entries()].map(([id,rows])=>({id,label:[rows[0].record.street,rows[0].record.number,rows[0].record.postcode,rows[0].record.city].filter(Boolean).join(' '),count:rows.length})).sort((a,b)=>a.label.localeCompare(b.label,'de',{numeric:true})).map(a=><option key={a.id} value={a.id}>{a.label} · {a.count} {a.count===1?'Datei':'Dateien'}</option>)}</select></label>}
  {day&&!record&&<Bundle entries={days.get(day)??[]} label={'Tagesdokumentation '+day}/>}
  {record&&<Bundle entries={addresses.get(record)??[]} label="Anschlussdokumentation"/>}
  {(addresses.get(record)??[]).map(e=><Photo key={e.file.id} file={e.file}/>)}</section>;

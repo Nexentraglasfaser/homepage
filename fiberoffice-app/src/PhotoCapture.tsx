@@ -5,6 +5,9 @@ import {VisitPhotos} from './VisitPhotos';
 import {useEffect,useRef,useState} from 'react';
 import {captures,enqueue,localOwner,photoChange,readRoute,type Capture,type Route} from './photo-queue';
 import {flushPhotos,transferEvent} from './photo-transfer';
+declare global {
+ interface Window {fiberNativeCamera?:{take:(route:Route,record:string)=>Promise<string>;resume:()=>Promise<void>};}
+}
 export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Route}){
  const [rows,setRows]=useState<Capture[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [choices,setChoices]=useState(false),[,refreshProgress]=useState(0);
@@ -12,7 +15,7 @@ export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Ro
  const retry=useRef<File[]>([]),owner=route?.owner;
  useEffect(()=>{let active=true;
  const update=()=>{if(owner)void captures(owner,record).then(list=>{if(active)setRows(list);}).catch(()=>{if(active)setMessage('Der lokale Fotospeicher ist nicht verfügbar.');});};
- update();window.addEventListener(photoChange,update);return()=>{active=false;window.removeEventListener(photoChange,update);};
+ update();void window.fiberNativeCamera?.resume().catch(()=>{if(active)setMessage('Die letzte Kameraaufnahme wartet auf lokale Sicherung.');});window.addEventListener(photoChange,update);return()=>{active=false;window.removeEventListener(photoChange,update);};
  },[owner,record]);
  async function take(files:File[]){
   if(!route||!files.length)return;
@@ -26,9 +29,14 @@ export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Ro
  if(!route||owner!==localOwner())return <p>Offlinekamera wird nach der nächsten Onlineprüfung verfügbar.</p>;
  return <section aria-label="Fotodokumentation"><h4>Fotos zum Anschluss</h4>
  <button type="button" aria-expanded={choices} onClick={()=>setChoices(!choices)}>Fotos hinzufügen</button>
- {choices&&<div className="photo-choices"><label>Kamera öffnen<input aria-label="Kamera öffnen" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);void navigator.storage?.persist?.().catch(()=>{});}}/></label>
+ {choices&&<div className="photo-choices">{window.fiberNativeCamera?<button type="button" disabled={busy} onClick={async()=>{
+  setBusy(true);setMessage('');
+  try{setMessage(await window.fiberNativeCamera!.take(route,record));setChoices(false);}
+  catch{setMessage('Kameraaufnahme nicht abgeschlossen. Bitte Kamera- und Fotofreigabe in den Geräteeinstellungen prüfen.');}
+  finally{setBusy(false);}
+ }}>Kamera öffnen</button>:<label>Kamera öffnen<input aria-label="Kamera öffnen" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);void navigator.storage?.persist?.().catch(()=>{});}}/></label>}
  <label>Aus Galerie auswählen<input type="file" multiple accept="image/*" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);}}/></label></div>}
- <p role="status">{message} {rows.filter(p=>p.original&&!p.receipt&&!p.removing).length} ausstehend · {rows.filter(p=>p.receipt&&!p.removing).length} vom Server bestätigt</p>
+ {message&&<p role="status">{message}</p>}
  <VisitPhotos route={route} record={record} rows={rows}/>
  {retry.current.length>0&&!busy&&<><button type="button" onClick={()=>void take(retry.current)}>Speichern erneut versuchen</button>{retry.current.map((f,i)=><button type="button" key={i} onClick={()=>saveBlob(f,f.name)}>Original sichern · {f.name}</button>)}</>}
 

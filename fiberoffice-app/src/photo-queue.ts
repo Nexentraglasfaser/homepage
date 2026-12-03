@@ -38,14 +38,24 @@ export function readRoute():Route|undefined{
 }
 export function rememberRoute(route:Route){if(route.owner===localOwner())localStorage.setItem(routeKey,JSON.stringify(route));}
 export function forgetRoute(){localStorage.removeItem(routeKey);}
-export async function enqueue(route:Route,record:string,file:File){
+export async function enqueue(route:Route,record:string,file:File,native?:{id:string;taken:string}){
  if(route.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
  // Materialize camera-backed files before the OS releases its temporary file.
  const bytes=await file.arrayBuffer();
  if(!bytes.byteLength||bytes.byteLength!==file.size)throw Error('Das Kamerabild enthält keine lesbaren Bilddaten.');
  const original=new Blob([bytes],{type:file.type});
- const item:Capture={id:crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original};
- await saveCapture(item);return item.id;
+ const item:Capture={id:native?.id??crypto.randomUUID(),owner:route.owner,tenant:route.tenant,record,taken:native?.taken??new Date().toISOString(),name:file.name.slice(0,240)||'Foto.jpg',mime:file.type.toLowerCase(),original};
+ if(!native){await saveCapture(item);return item.id;}
+ const db=await database();
+ await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),existing=store.get(item.id);
+  existing.onsuccess=()=>{const old=existing.result as Capture|undefined;
+   if(!old)store.add(item);
+   else if(old.owner!==item.owner||old.record!==item.record||old.tenant!==item.tenant)tx.abort();
+  };
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+ });
+ globalThis.dispatchEvent(new Event(photoChange));return item.id;
 }
 export async function cacheViewedOriginal(photo:Capture,original:Blob){
  if(!photo.receipt||photo.owner!==localOwner())return;

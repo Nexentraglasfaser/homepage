@@ -15,12 +15,12 @@ export const operationsClient=singleFlightFactory(async()=>{
  publicConfig=cfg;client=createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:import.meta.env.VITE_INSTALLER_APP==='true'?'fiber-installer-auth':'fiber-operations-auth'}});let identity:string|undefined;client.auth.onAuthStateChange((event,session)=>{const next=session?.user.id;if(authIdentityChanged(event,next,identity))snapshotSync.clear();identity=next;});return client;
 });
 // A new authorization decision for every preview, original and ZIP member.
-export async function readPrivateFile(bucket:'operations-files'|'project-files',id:string):Promise<Blob>{
+export async function readPrivateFile(bucket:'operations-files'|'project-files',id:string,thumbnail?:'thumbnail'):Promise<Blob>{
  const c=await operationsClient();
  const table=bucket==='project-files'?'ops_project_files':'ops_files';
  const row=await c.from(table).select('path').eq('id',id).single();
  if(row.error)throw row.error;
- const signed=await c.storage.from(bucket).createSignedUrl(row.data.path,10);
+ const signed=await c.storage.from(bucket).createSignedUrl(row.data.path,10,thumbnail?{transform:{width:128,height:128,resize:'cover',quality:70}}:undefined);
  if(signed.error)throw signed.error;
  const original=await fetch(signed.data.signedUrl,{cache:'no-store',credentials:'omit'});
  if(!original.ok)throw Error('Das Original konnte nicht geladen werden.');
