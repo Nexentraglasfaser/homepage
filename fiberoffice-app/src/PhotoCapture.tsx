@@ -34,7 +34,7 @@ export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Ro
  <button type="button" onClick={()=>{const p=rows.find(p=>p.original&&!p.receipt&&!p.removing);void flushPhotos(p?.id).catch(()=>setMessage('Erneuter Versuch fehlgeschlagen. Original lokal gesichert.'));}}>Jetzt erneut versuchen</button></div>}
  <VisitPhotos route={route} record={record} rows={rows}/>
  {retry.current.length>0&&!busy&&<><button type="button" onClick={()=>void take(retry.current)}>Speichern erneut versuchen</button>{retry.current.map((f,i)=><button type="button" key={i} onClick={()=>saveBlob(f,f.name)}>Original sichern · {f.name}</button>)}</>}
- {rows.filter(p=>p.error&&p.original).map(p=><p key={p.id}>{p.name} · {p.error} <button type="button" onClick={()=>saveBlob(p.original!,p.name)}>Original sichern</button></p>)}
+ {rows.filter(p=>p.error&&p.original).map(p=><p key={p.id}>{p.name} · {p.error}</p>)}
  </section>;
 }
 export function OfflineTour({route,logout}:{route:Route;logout:()=>void}){

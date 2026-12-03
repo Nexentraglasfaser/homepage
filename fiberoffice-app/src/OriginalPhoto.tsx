@@ -1,3 +1,4 @@
+import {OriginalActions} from './OriginalActions';
 import {renderHeif,decoderLicense} from './heif-preview';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
@@ -37,6 +38,7 @@ export function OriginalPhoto({blob,name,close}:{blob:Blob;name:string;close:()=
  <div ref={view} className="original-viewport" tabIndex={0} aria-label="Verschiebbarer Bildausschnitt" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});}} onPointerMove={move} onLostPointerCapture={e=>pointers.current.delete(e.pointerId)}>
  {url&&<img src={url} alt={name} draggable={false} style={{width:width||'100%'}} onLoad={e=>{setNatural(e.currentTarget.naturalWidth);setWidth(Math.min(e.currentTarget.naturalWidth,view.current!.clientWidth));}} onError={()=>void fallback()}/>}</div>
  {decoding&&<p role="status">Originalfoto wird geöffnet …</p>}{converted.current&&<small>HEIF-Decoder · <a href={decoderLicense} download="libheif-Lizenz.txt">Lizenz</a> · <a href="https://github.com/catdad-experiments/libheif-js" target="_blank" rel="noreferrer">Quellcode</a></small>}
- {failed&&<p>Dieses Bildformat lässt sich auf diesem Gerät nicht anzeigen. <a href={url} download={name}>Original sichern</a></p>}
+ {failed&&<p>Dieses Bildformat lässt sich auf diesem Gerät nicht anzeigen.</p>}
+ <OriginalActions original={blob} name={name}/>
  </dialog>;
 }

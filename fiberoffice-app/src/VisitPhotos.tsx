@@ -1,4 +1,4 @@
-import {saveBlob} from './save-blob';
+import {OriginalActions} from './OriginalActions';
 import {useEffect,useRef,useState} from 'react';
 import {operationsClient,readPrivateFile} from './operations-client';
 import {cacheViewedOriginal,localOwner,requestRemoval,type Capture,type Route} from './photo-queue';
@@ -48,7 +48,7 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
  }
  return <div className="visit-photos">{[...byKey.values()].map(({photo:p,own})=><article key={p.id} aria-label={p.name}><strong>{p.name}</strong>{!p.removing&&<small>{p.receipt?'Vom Server bestätigt':p.error?'Erneuter Versuch ausstehend':'Lokal gesichert · ausstehend'}</small>}
  {p.removing?<p role="status">Löschung vorgemerkt{p.error?' · '+p.error:''}</p>:<div><button type="button" onClick={()=>void open(p,own)}>Original ansehen</button>
- {p.original&&!p.receipt&&<button type="button" onClick={()=>saveBlob(p.original!,p.name)}>Original sichern</button>}
+ {p.original&&!p.receipt&&<OriginalActions original={p.original} name={p.name}/>}
  {own&&<button type="button" onClick={()=>ask(p)}>Foto löschen</button>}</div>}</article>)}
  {confirm&&<div role="alertdialog" aria-label="Löschung bestätigen"><p>„{confirm.name}“ für diesen Anschluss und im Auftraggeberportal löschen?</p><button type="button" onClick={()=>ask(null)}>Behalten</button><button type="button" onClick={()=>void erase()}>Ja, dieses Foto löschen</button></div>}
  {message&&<p role="status">{message}</p>}{view&&<OriginalPhoto {...view} close={()=>setView(null)}/>}</div>;
