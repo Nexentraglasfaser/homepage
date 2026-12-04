@@ -15,7 +15,7 @@ import {readReportRecords} from './operations-client';
 import {StatusReportButton} from './StatusReportButton';
 import {CableMeasurements} from './CableMeasurements';
 import {cableFields,cableValues,cablePatch} from './cable-measurement';
-import {requiresLogin} from './session-recovery';
+import {requiresLogin,temporaryConnectionFailure,boundedRead,accessTokenExpired} from './session-recovery';
 import {StaffDay} from './StaffDay';
 const roleLabel=(role:string)=>({admin:'Nexentra · Administration',gu:'Generalunternehmer',viewer:'Projektleser',nu:'Nachunternehmer',planner:'Mitarbeiter – Terminplanung',installer:'Mitarbeiter – Monteur'}[role]||role);
 import {ManageWorkspaceUser} from './ManageWorkspaceUser';
@@ -47,17 +47,16 @@ export function OperationsApp(){
  const authGeneration=useRef(0);
  const loadRefresh=async()=>{
   const generation=authGeneration.current;
-  if(!isLocal() && !(await (await operationsClient()).auth.getSession()).data.session){
-   if(generation===authGeneration.current){setData(null);setLogin(true);}
-   return;
-  }
   try{
-   const {data:d,me:m}=await api('operations/sync');
+   const {data:d,me:m}=await boundedRead(api('operations/sync'),60000);
    if(generation!==authGeneration.current)return;
    setData(d);setMe(m);setLogin(false);setError('');
    setSelected(old=>old&&d.records.some((r:OperationRecord)=>r.id===old.id)?old:null);
   }catch(e){
    if(generation!==authGeneration.current)return;
+   if(temporaryConnectionFailure(e)||accessTokenExpired(e)){
+    setError('Verbindung wird wiederhergestellt. Bitte kurz warten.');return;
+   }
    setData(null);setSelected(null);setCreateMode(null);setSettings(false);setLogin(requiresLogin(e));throw e;
   }
  };
@@ -66,7 +65,7 @@ export function OperationsApp(){
   const task=loadRefresh().finally(()=>{if(refreshFlight.current===task)refreshFlight.current=null;});
   refreshFlight.current=task;return task;
  };
- useEffect(()=>{let alive=true;const init=async()=>{try{if(!isLocal() && !(await (await operationsClient()).auth.getSession()).data.session){setLogin(true);return;}if(isLocal() && location.hash.length>20){const token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);await post('session',{token});}const m=await api('me');if(alive)setMe(m);await refresh();}catch(e){if(alive)setError((e as Error).message);}};void init();const check=()=>{if(document.visibilityState==='visible')void refresh().catch(e=>setError(e.message));};const timer=setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);return()=>{window.removeEventListener('online',check);window.removeEventListener('focus',check);alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',check);};},[]);
+ useEffect(()=>{let alive=true;const init=async()=>{try{if(isLocal() && location.hash.length>20){const token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);await post('session',{token});}if(alive)await refresh();}catch(e){if(alive)setError((e as Error).message);}};void init();const check=()=>{if(document.visibilityState==='visible')void refresh().catch(e=>setError(e.message));};const timer=setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',check);return()=>{window.removeEventListener('online',check);window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',check);};},[]);
  const photosAllowed=allowedArea(me,'photos',isLocal()),docsAllowed=allowedArea(me,'documents',isLocal()),filesAllowed=allowedArea(me,'projectFiles',isLocal());
  useEffect(()=>{if((view==='files'&&!filesAllowed)||(view==='documentation'&&!docsAllowed&&!photosAllowed))setView('overview');},[view,filesAllowed,docsAllowed,photosAllowed]);
  const records=data?.records||[];

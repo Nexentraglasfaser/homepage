@@ -29,3 +29,21 @@ it('times out a stranded read and allows a subsequent attempt',async()=>{
  expect(temporaryConnectionFailure(failure)).toBe(true);
  expect(await boundedRead(Promise.resolve('ready'),50)).toBe('ready');
 });
+
+it('renews an expired access token without asking for the password or retrying mutations',async()=>{
+ const {readWithSession}=await import('../src/session-recovery');
+ const initial={user:{id:'a'},access_token:'old'},next={...initial,access_token:'new'};
+ let reads=0,renew=0;
+ const auth={getSession:async()=>({data:{session:initial},error:null}),refreshSession:async()=>{renew++;return {data:{session:next},error:null};}};
+ expect(await readWithSession(auth,async()=>{if(!reads++)throw Error('JWT expired');return 'route';})).toBe('route');
+ expect(renew).toBe(1);expect(reads).toBe(2);
+ const denied=async()=>{throw Object.assign(Error('Kein Zugriff'),{code:'42501'});};
+ await expect(readWithSession(auth,denied)).rejects.toThrow('Kein Zugriff');expect(renew).toBe(1);
+});
+it('propagates temporary session read errors and rejects an account change during renewal',async()=>{
+ const {readWithSession}=await import('../src/session-recovery');
+ const failure=new TypeError('Load failed');let count=0;
+ const auth={getSession:async()=>({data:{session:null},error:failure}),refreshSession:async()=>{throw Error('unexpected');}};
+ await expect(readWithSession(auth,async()=>true)).rejects.toBe(failure);
+ await expect(readWithSession({...auth,getSession:async()=>({data:{session:{user:{id:count++?'new':'old'},access_token:'a'}},error:null})},async()=>{throw Error('JWT expired');})).rejects.toThrow('Anmeldung wurde geändert');
+});

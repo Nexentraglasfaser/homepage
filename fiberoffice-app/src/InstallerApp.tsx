@@ -6,7 +6,7 @@ import {useInstallerText} from './installer-language';
 import {backgroundSession,schedulePhotos} from './background-session';
 import {allowedArea} from './area-rights';
 import {InstallerDocuments} from './InstallerDocuments';
-import {boundedRead,requiresLogin,temporaryConnectionFailure} from './session-recovery';
+import {boundedRead,requiresLogin,temporaryConnectionFailure,accessTokenExpired} from './session-recovery';
 import {InstallApp} from './InstallApp';
 import {useEffect,useRef,useState} from 'react';
 import {CalendarDays,FolderOpen,Search,LogOut,RefreshCw,Network} from 'lucide-react';
@@ -78,16 +78,7 @@ export function InstallerApp(){
      clear();generation=epoch.current;
     }
     owner.current=session.user.id;setAuthenticated(true);
-    let identity:Me;
-    try{identity=await boundedRead(api('me'));}
-    catch(e){
-     if(!/JWT expired/i.test((e as Error).message)||!current())throw e;
-     const renewed=await boundedRead(client.auth.refreshSession());
-     if(!current())return;
-     if(renewed.error)throw renewed.error;
-     if(renewed.data.session?.user.id!==owner.current){clear();setReady(true);return;}
-     identity=await boundedRead(api('me'));
-    }
+    const identity:Me=await boundedRead(api('me'));
     if(!current())return;
     setMe(identity);
     if(!identity.canEditStatus){forgetRoute();resetVisitPreparation();}
@@ -96,12 +87,21 @@ export function InstallerApp(){
     if(!current())return;
     setMe(next.me);
     if(!canUseInstallerApp(next.me.role)){forgetRoute();resetVisitPreparation();setData(null);setSelected(null);setError('');return;}
-    if('SyncManager' in window)await backgroundSession(next.me.canEditStatus?{owner:session.user.id,accessToken:session.access_token,expires:session.expires_at??0}:null).catch(()=>{});
+    if('SyncManager' in window){
+     const latest=await boundedRead(client.auth.getSession());
+     if(!current())return;
+     if(latest.error)throw latest.error;
+     const grant=latest.data.session;
+     if(!grant||grant.user.id!==session.user.id)return;
+     await backgroundSession(next.me.canEditStatus?{owner:grant.user.id,accessToken:grant.access_token,expires:grant.expires_at??0}:null).catch(()=>{});
+    }
     if(!current())return;
     if(next.me.canEditStatus){
      const day=berlinDay(),user=session.user.id;
      try{
-      const tenant=(await client.from('ops_members').select('tenant_id').eq('user_id',user).single()).data?.tenant_id;
+      const membership=await client.from('ops_members').select('tenant_id').eq('user_id',user).single();
+      if(membership.error)throw membership.error;
+      const tenant=membership.data?.tenant_id;
       if(!current())return;
       if(!tenant)throw Error('Mandant konnte nicht bestätigt werden.');
       const jobs=dayJobs(next.data.records.filter(inOverview),day,'');
@@ -117,14 +117,18 @@ export function InstallerApp(){
       });
       else setStorageHint('Für den Offline-Neustart die installierbare Monteur-App öffnen.');
       void prepareVisitExtras(route);void flushVisits(route).catch(()=>{});
-     }catch{forgetRoute();setStorageHint('Tagesroute konnte auf diesem Gerät nicht gesichert werden.');}
+     }catch(error){
+      if(!current())return;
+      if(temporaryConnectionFailure(error)||accessTokenExpired(error))throw error;
+      forgetRoute();setStorageHint('Tagesroute konnte auf diesem Gerät nicht gesichert werden.');
+     }
      void flushPhotos().catch(()=>{});
     }else forgetRoute();
     setData(next.data);setError('');cancelRetry();retryDelay.current=1500;
     setSelected(old=>old&&next.data.records.some((r:OperationRecord)=>r.id===old.id)?old:null);
    }catch(e){
     if(!current())return;
-    if(temporaryConnectionFailure(e)){
+    if(temporaryConnectionFailure(e)||accessTokenExpired(e)){
      setError(connectionHint);
      if(document.visibilityState==='visible' && !retry.current){
       retry.current=setTimeout(()=>{retry.current=undefined;if(active.current&&document.visibilityState==='visible')void refresh();},retryDelay.current);
@@ -154,7 +158,7 @@ export function InstallerApp(){
    }
    if(event.key==='fiber-installer-auth' && owner.current){
     let nextUser:string|undefined;
-    try{nextUser=event.newValue && JSON.parse(event.newValue)?.user?.id;}catch{/* Unreadable session needs a fresh identity check. */}
+    try{const stored=localStorage.getItem('fiber-installer-auth');nextUser=stored?JSON.parse(stored)?.user?.id:undefined;}catch{/* Unreadable session needs a fresh identity check. */}
     if(nextUser!==owner.current){clear();setReady(true);if(nextUser)check();}
    }
   };

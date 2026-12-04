@@ -1,4 +1,4 @@
-import {singleFlightFactory,authIdentityChanged} from './session-recovery';
+import {singleFlightFactory,authIdentityChanged,readWithSession} from './session-recovery';
 import {createSnapshotSync} from './operations-sync';
 const snapshotSync=createSnapshotSync<any,any>();
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
@@ -65,7 +65,7 @@ export async function operationApi(path:string,options?:RequestInit):Promise<any
  if(isLocal()){const r=await fetch('/api/'+path,options),d=await r.json();if(!r.ok)throw Error(d.error||'Anfrage fehlgeschlagen');return d;}
  const c=await operationsClient();const rpc=async(name:string,args:Record<string,unknown>={})=>{const {data,error,status}=await c.rpc(name,args);if(error)throw Object.assign(new Error(error.message),{code:error.code,status});return data;};
  const input=typeof options?.body==='string'?JSON.parse(options.body):{};
- if(path==='operations/sync')return snapshotSync.read(()=>revision(c),async(token,previous)=>{
+ if(path==='operations/sync')return readWithSession(c.auth,()=>snapshotSync.read(()=>revision(c),async(token,previous)=>{
   if(previous){
    const [identity,now]=JSON.parse(token),[oldIdentity,before]=JSON.parse(previous.token);
    const changed=collections.filter((_,i)=>JSON.stringify(before[i])!==JSON.stringify(now[i]));
@@ -76,7 +76,7 @@ export async function operationApi(path:string,options?:RequestInit):Promise<any
    }
   }
   return operationApi('operations/list');
- });
+ }));
  if(path==='project-files')return all(c,'ops_project_files');
  if(path.startsWith('project-upload?')){
   const params=new URLSearchParams(path.split('?')[1]),projectId=params.get('project')!,category=params.get('category')!;
@@ -98,7 +98,7 @@ export async function operationApi(path:string,options?:RequestInit):Promise<any
  if(path==='appointment-days')return rpc('website_appointment_days');
  if(path==='appointment-days/range')return rpc('ops_set_appointment_range',{p_project:input.project,p_start:input.date,p_end:input.end,p_windows:input.windows});
  if(path==='appointment-days/set')return rpc('ops_set_appointment_day',{p_project:input.project,p_day:input.date,p_windows:input.windows});
- if(path==='me')return rpc('ops_me');
+ if(path==='me')return readWithSession(c.auth,()=>rpc('ops_me'));
  if(path==='projects/create')return rpc('ops_create_project',{p_id:input.id,p_name:input.name,p_city:input.city,p_client:input.client,p_code:input.code,p_note:input.note});
  if(path==='addresses/import')return rpc('ops_import_addresses',{p_project:input.projectId,p_request:input.requestId,p_rows:input.rows,p_file:input.file,p_sheet:input.sheet});
  if(path==='project-permissions')return rpc('ops_project_permissions',{p_email:input.email,p_projects:input.projectIds});
