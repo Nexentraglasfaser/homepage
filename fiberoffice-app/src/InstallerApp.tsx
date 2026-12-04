@@ -1,3 +1,4 @@
+import {useInstallerViewport} from './installer-viewport';
 import {useInstallerText} from './installer-language';
 import {backgroundSession,schedulePhotos} from './background-session';
 import {allowedArea} from './area-rights';
@@ -20,6 +21,7 @@ import {canUseInstallerApp,installerLoginEmail} from './installer-access';
 import './installer.css';
 const signedOutHere='fiber-installer-signed-out';
 export function InstallerApp(){
+ useInstallerViewport();
  const t=useInstallerText();
  const [data,setData]=useState<OperationsData|null>(null),[me,setMe]=useState<Me|null>(null);
  const [authenticated,setAuthenticated]=useState<boolean|null>(null);

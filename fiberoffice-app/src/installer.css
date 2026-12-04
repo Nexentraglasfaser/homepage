@@ -91,3 +91,68 @@
 .installer-language{display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:5px 12px;background:#edf4fc}
 .installer-language button{padding:5px 10px;min-height:36px;border:1px solid #7691ac;border-radius:6px;background:white;color:#163958;font:inherit}
 .installer-language button[aria-pressed=true]{color:white;background:#154f91;border-color:#154f91}
+
+/* Only the installer entry mounts this frame. Lists and dialogs scroll independently. */
+html.installer-viewport,
+.installer-viewport body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+.installer-viewport #root {
+  position: fixed;
+  inset: var(--installer-top, 0px) 0 auto;
+  height: var(--installer-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.installer-viewport #root > .installer-language {
+  flex: none;
+  padding-top: max(5px, env(safe-area-inset-top));
+}
+.installer-viewport .installer-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.installer-viewport .installer-header,
+.installer-viewport .installer-nav {
+  position: static;
+  flex: none;
+}
+.installer-viewport .installer-header {padding-top: 16px;}
+.installer-viewport .installer-main,
+.installer-viewport .installer-login {
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.installer-viewport .installer-main {flex: 1; margin-block: 0; padding-bottom: 20px;}
+.installer-viewport .installer-login {margin-block: auto; padding-block: 20px;}
+.installer-viewport :is(input, select, textarea) {font-size: max(16px, 1em);}
+.installer-viewport dialog[open] {
+  position: fixed;
+  top: var(--installer-top, 0px);
+  bottom: calc(100% - var(--installer-top, 0px) - var(--installer-height, 100dvh));
+  max-height: calc(var(--installer-height, 100dvh) - 16px);
+  max-width: calc(100% - 16px);
+  margin: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+}
+.installer-viewport .ops-dialog footer {position: static;}
+.installer-viewport .ops-dialog :is(header > div, fieldset, label, dl > div > *) {min-inline-size: 0;}
+.installer-viewport .ops-dialog :is(button, input, select, textarea, iframe) {max-inline-size: 100%;}
+.installer-viewport .installer-sheet {touch-action: pan-x pan-y;}
+.installer-viewport .original-viewport {touch-action: none;}
