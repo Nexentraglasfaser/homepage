@@ -3,7 +3,7 @@ import {HouseRoute,CabinetRoute} from './JobRoutes';
 import {ConnectionDetails,hasPlanProject} from './ConnectionPlan';
 import {spontaneousJobs} from './installer-search';
 import {StatusReportButton} from './StatusReportButton';
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {appointmentDate,recordNote,type OperationRecord} from './operations-model';
 import {appointmentTimeLabel,compareAppointments} from './operations-appointments';
 import {makeAppointmentPdf} from './operations-export';
@@ -13,7 +13,7 @@ export function dayJobs(records:OperationRecord[],date:string,project:string){re
 import {distributorLocation} from './distributor-location';
 export {distributorLocation} from './distributor-location';
 import {readNavigation,saveNavigation} from './dashboard-navigation';
-export function StaffDay({records,open,loadRecords,compact=false,storageKey,initialDate}:{initialDate?:string;storageKey?:string;compact?:boolean;records:OperationRecord[];open:(r:OperationRecord)=>void;loadRecords:(ids:string[])=>Promise<OperationRecord[]>}){
+export function StaffDay({records,open,loadRecords,compact=false,storageKey,initialDate,savedRevisions}:{savedRevisions?:Readonly<Record<string,number>>;initialDate?:string;storageKey?:string;compact?:boolean;records:OperationRecord[];open:(r:OperationRecord)=>void;loadRecords:(ids:string[])=>Promise<OperationRecord[]>}){
  const t=useInstallerText();
  const [snapshot]=useState(()=>storageKey?readNavigation(storageKey):{});
  const [today,setToday]=useState(berlinToday),[chosenDate,setChosenDate]=useState<string|null>(typeof snapshot.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(snapshot.date)?snapshot.date:initialDate??null);
@@ -33,7 +33,22 @@ export function StaffDay({records,open,loadRecords,compact=false,storageKey,init
   <StatusReportButton key={date+reportProject+jobs.map(r=>r.id+':'+r.version).join(',')} date={date} disabled={!jobs.length} records={async()=>dayJobs(await loadRecords(jobs.filter(r=>r.project===reportProject).map(r=>r.id)),date,reportProject)}/>
   : <section><button type="button" className="primary" aria-expanded={choosingProject} onClick={()=>setChoosingProject(!choosingProject)}>{t("Statusmeldung für Auftraggeber")}</button>
    {choosingProject&&<label>{t("Projekt für die Statusmeldung")}<select value="" onChange={e=>{setProject(e.target.value);setChoosingProject(false);}}>
-    <option value="">{t("Projekt auswählen")}</option>{reportProjects.map(name=><option key={name}>{name}</option>)}</select></label>}</section>)}{exportError&&<p role="alert">{t(exportError)}</p>}<p>{jobs.length}{t(" Einsätze · Alle Termine deiner freigegebenen Listen, auch bereits erledigte Einsätze.")}</p><div className="ops-job-grid">{jobs.map(r=><article className="ops-job" key={r.id}><header><strong>{t(appointmentTimeLabel(r))}</strong><span>{t(overviewStatus(r))}</span></header><small>{r.project}{t(" · ID ")}{r.reference||t("offen")}</small>{compact?<HouseRoute record={r} showContact/>:<><h2>{r.street} {r.number}</h2><p>{[r.postcode,r.city].filter(Boolean).join(' ')}<br/>{r.customer||t("Kontakt nicht hinterlegt")}</p></>}<div className="ops-job-contact">{[r.phone,r.phone2].filter(Boolean).map((phone,i)=><span key={i}>{/^[+\d\s()/.-]+$/.test(phone)&&!phone.includes('/')?<a href={'tel:'+phone.replace(/[^+\d]/g,'')}>{phone}</a>:phone}</span>)}</div><ConnectionDetails record={r} compact navigation={compact}/><dl>{[...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),['Rohrfarbe',r.pipe],['Wohneinheiten',r.units],['NE4',r.ne4],...(compact&&!hasPlanProject(r.project)?[['NVT-Standort',distributorLocation(r)]]:[])].map(([label,value])=><div key={label} style={label==='NVT-Standort'?{gridColumn:'1 / -1'}:undefined}><dt>{t(label)}</dt><dd>{compact && label==='NVT-Standort' && value ? <CabinetRoute location={value} project={r.project}/> : value||t("Nicht hinterlegt")}</dd></div>)}</dl>{!compact&&<><p className="ops-job-note">{r.overrides.appointment??r.appointment}</p><p className="ops-job-note">{recordNote(r)||t("Keine Bemerkung hinterlegt.")}</p>{r.conflicts.length>0&&<p className="ops-warning">{t("Quellabweichungen: Details vor Ausführung prüfen.")}</p>}</>}<button className="primary" onClick={()=>open(r)}>{t("Einsatz öffnen · Technik & Dokumentation")}</button></article>)}</div>{!jobs.length&&<div className="empty">{t("Keine Termine für diesen Tag in den ausgewählten Listen.")}</div>}</>}</section>;
+    <option value="">{t("Projekt auswählen")}</option>{reportProjects.map(name=><option key={name}>{name}</option>)}</select></label>}</section>)}{exportError&&<p role="alert">{t(exportError)}</p>}<p>{jobs.length}{t(" Einsätze · Alle Termine deiner freigegebenen Listen, auch bereits erledigte Einsätze.")}</p><div className="ops-job-grid">{jobs.map(r=><DayCard key={compact ? JSON.stringify([r.id,overviewStatus(r),savedRevisions?.[r.id]??0]) : r.id} record={r} installer={compact}><header><strong>{t(appointmentTimeLabel(r))}</strong><span>{t(overviewStatus(r))}</span></header><small>{r.project}{t(" · ID ")}{r.reference||t("offen")}</small>{compact?<HouseRoute record={r} showContact/>:<><h2>{r.street} {r.number}</h2><p>{[r.postcode,r.city].filter(Boolean).join(' ')}<br/>{r.customer||t("Kontakt nicht hinterlegt")}</p></>}<div className="ops-job-contact">{[r.phone,r.phone2].filter(Boolean).map((phone,i)=><span key={i}>{/^[+\d\s()/.-]+$/.test(phone)&&!phone.includes('/')?<a href={'tel:'+phone.replace(/[^+\d]/g,'')}>{phone}</a>:phone}</span>)}</div><ConnectionDetails record={r} compact navigation={compact}/><dl>{[...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),['Rohrfarbe',r.pipe],['Wohneinheiten',r.units],['NE4',r.ne4],...(compact&&!hasPlanProject(r.project)?[['NVT-Standort',distributorLocation(r)]]:[])].map(([label,value])=><div key={label} style={label==='NVT-Standort'?{gridColumn:'1 / -1'}:undefined}><dt>{t(label)}</dt><dd>{compact && label==='NVT-Standort' && value ? <CabinetRoute location={value} project={r.project}/> : value||t("Nicht hinterlegt")}</dd></div>)}</dl>{!compact&&<><p className="ops-job-note">{r.overrides.appointment??r.appointment}</p><p className="ops-job-note">{recordNote(r)||t("Keine Bemerkung hinterlegt.")}</p>{r.conflicts.length>0&&<p className="ops-warning">{t("Quellabweichungen: Details vor Ausführung prüfen.")}</p>}</>}<button className="primary" onClick={()=>open(r)}>{t("Einsatz öffnen · Technik & Dokumentation")}</button></DayCard>)}</div>{!jobs.length&&<div className="empty">{t("Keine Termine für diesen Tag in den ausgewählten Listen.")}</div>}</>}</section>;
+}
+
+function DayCard({record,installer,children}:{record:OperationRecord;installer:boolean;children:ReactNode}){
+ const t=useInstallerText();
+ const status=overviewStatus(record);
+ if(installer && (status==='Fertiggestellt' || status==='Fehlerstelle' || status==='Klärungsbedarf')){
+  const address=[record.street,record.number].filter(Boolean).join(' ');
+  return <article className="ops-job ops-job-processed">
+   <details>
+    <summary><strong>{address || record.reference}</strong><span>{t(status==='Fertiggestellt'?'Erledigt':status)}</span></summary>
+    <div className="ops-job-expanded">{children}</div>
+   </details>
+  </article>;
+ }
+ return <article className="ops-job">{children}</article>;
 }
 
 function SpontaneousList({records,project,open}:{records:OperationRecord[];project:string;open:(r:OperationRecord)=>void}){

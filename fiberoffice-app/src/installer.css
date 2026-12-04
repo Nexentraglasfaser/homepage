@@ -159,3 +159,21 @@ html.installer-viewport,
 
 .installer-shell .ops-work-result .finding-reason {display:grid;gap:6px;margin:12px 0;font-weight:650;}
 .installer-shell .finding-reason textarea {width:100%;min-height:5rem;resize:vertical;}
+
+.installer-main .ops-job-processed { padding: 0; align-self: start; }
+.installer-main .ops-job-processed > details > summary {
+ display: flex; align-items: center; gap: .55rem; min-height: 48px;
+ padding: .6rem .8rem; cursor: pointer; list-style: none;
+}
+.installer-main .ops-job-processed > details > summary::-webkit-details-marker { display: none; }
+.installer-main .ops-job-processed > details > summary::before {
+ content: ''; width: .45rem; height: .45rem; flex: none;
+ border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.installer-main .ops-job-processed > details[open] > summary::before { transform: rotate(45deg); }
+.installer-main .ops-job-processed > details > summary > strong { flex: 1; min-width: 0; }
+.installer-main .ops-job-processed > details > summary > span { font-size: .85em; }
+.installer-main .ops-job-processed > details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.installer-main .ops-job-expanded { padding: .7rem .8rem; border-top: 1px solid #dce5f2; }
+
+.installer-main .ops-job-expanded > .primary { width: 100%; min-height: 46px; }
