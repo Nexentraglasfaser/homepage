@@ -50,75 +50,179 @@
       "places": [
         "Recklinghausen Süd"
       ],
-      "priorRepair": true,
-      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
-      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
-      "starts": [],
-      "requestPeriods": true
+      "notice": "Für offene Hausanschlüsse und Nachprüfungen in Recklinghausen-Süd. Bitte wählen Sie eine Startzeit. Wir prüfen die Anschlussadresse und bestätigen Ihren Termin persönlich.",
+      "purpose": "Montage und Rohrprüfung für offene Bestandsanschlüsse",
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-16": {
       "places": [
         "Recklinghausen Süd"
       ],
-      "priorRepair": true,
-      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
-      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
-      "starts": [],
-      "requestPeriods": true
+      "notice": "Für offene Hausanschlüsse und Nachprüfungen in Recklinghausen-Süd. Bitte wählen Sie eine Startzeit. Wir prüfen die Anschlussadresse und bestätigen Ihren Termin persönlich.",
+      "purpose": "Montage und Rohrprüfung für offene Bestandsanschlüsse",
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-17": {
       "places": [
         "Recklinghausen Süd"
       ],
-      "priorRepair": true,
-      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
-      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
-      "starts": [],
-      "requestPeriods": true
+      "notice": "Für offene Hausanschlüsse und Nachprüfungen in Recklinghausen-Süd. Bitte wählen Sie eine Startzeit. Wir prüfen die Anschlussadresse und bestätigen Ihren Termin persönlich.",
+      "purpose": "Montage und Rohrprüfung für offene Bestandsanschlüsse",
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-18": {
       "places": [
         "Recklinghausen Süd"
       ],
-      "priorRepair": true,
-      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
-      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
-      "starts": [],
-      "requestPeriods": true
+      "notice": "Für offene Hausanschlüsse und Nachprüfungen in Recklinghausen-Süd. Bitte wählen Sie eine Startzeit. Wir prüfen die Anschlussadresse und bestätigen Ihren Termin persönlich.",
+      "purpose": "Montage und Rohrprüfung für offene Bestandsanschlüsse",
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     }
   },
   "Belm-Vehrte": {
     "2026-12-08": {
       "places": [
-        "Belm",
         "Vehrte",
-        "Belm OT Vehrte"
+        "Belm OT Vehrte",
+        "Belm-Vehrte",
+        "Belm Vehrte",
+        "Belm Ortsteil Vehrte"
       ],
-      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
+      "onlyPlaces": true,
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-09": {
       "places": [
-        "Belm",
         "Vehrte",
-        "Belm OT Vehrte"
+        "Belm OT Vehrte",
+        "Belm-Vehrte",
+        "Belm Vehrte",
+        "Belm Ortsteil Vehrte"
       ],
-      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
+      "onlyPlaces": true,
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-10": {
       "places": [
-        "Belm",
         "Vehrte",
-        "Belm OT Vehrte"
+        "Belm OT Vehrte",
+        "Belm-Vehrte",
+        "Belm Vehrte",
+        "Belm Ortsteil Vehrte"
       ],
-      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
+      "onlyPlaces": true,
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     },
     "2026-12-11": {
       "places": [
-        "Belm",
         "Vehrte",
-        "Belm OT Vehrte"
+        "Belm OT Vehrte",
+        "Belm-Vehrte",
+        "Belm Vehrte",
+        "Belm Ortsteil Vehrte"
       ],
-      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
+      "onlyPlaces": true,
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "13:45",
+        "14:30",
+        "15:15",
+        "16:00",
+        "17:00"
+      ]
     }
   },
   "Ense": {
@@ -127,32 +231,70 @@
         "1324"
       ],
       "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
-      "starts": [],
-      "requestPeriods": true
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
     },
     "2027-01-06": {
       "nvts": [
         "1324"
       ],
       "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
-      "starts": [],
-      "requestPeriods": true
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
     },
     "2027-01-07": {
       "nvts": [
         "1325"
       ],
       "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
-      "starts": [],
-      "requestPeriods": true
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
     },
     "2027-01-08": {
       "nvts": [
         "1325"
       ],
       "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
-      "starts": [],
-      "requestPeriods": true
+      "starts": [
+        "07:30",
+        "08:30",
+        "09:30",
+        "10:30",
+        "11:30",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+      ]
     }
   }
 }

@@ -470,8 +470,10 @@
       const enteredCity = cityInput.value.trim();
       const city=normalizeCity(enteredCity);
       const matching = calendar.filter(row => {
-        const places = publishedHours[row.project]?.[row.day]?.places || [];
-        return [row.city, row.project, ...places].some(place =>
+        const config = publishedHours[row.project]?.[row.day];
+        const places = config?.places || [];
+        const names = config?.onlyPlaces ? places : [row.city, row.project, ...places];
+        return names.some(place =>
           normalizeCity(place).replace(/[- ]+/g,' ') === city.replace(/[- ]+/g,' '));
       });
       const names=[...new Set(matching.map(r=>r.project))],previous=projectField.value;
@@ -520,7 +522,7 @@
         availabilityMessage.textContent+=' Vorschlag: '+formatDate(dates[0])+'.';
         availabilityMessage.classList.add('available');
       } else {
-        availabilityMessage.textContent = `Für ${enteredCity} sind aktuell keine Termine freigegeben.`;
+        availabilityMessage.textContent = normalizeCity(enteredCity) === 'belm' ? 'Für Belm ist nur der Ortsteil Vehrte freigegeben. Liegt Ihr Anschluss dort, geben Sie bitte Belm-Vehrte ein.' : `Für ${enteredCity} sind aktuell keine Termine freigegeben.`;
         availabilityMessage.classList.add('unavailable');
       }
     };
