@@ -258,6 +258,19 @@
           </div>
           <div>
             <div id="projektwahl" hidden><label for="anfrageprojekt">Ausbauprojekt *</label><select id="anfrageprojekt"></select></div>
+            <div id="reparaturgruppe" hidden>
+              <label for="reparaturanfrage">Geht es um eine bereits mit Nexentra abgestimmte Reparatur in Recklinghausen-Süd?</label>
+              <select id="reparaturanfrage">
+                <option value="">Bitte auswählen</option>
+                <option value="ja">Ja, die Reparatur meines Anschlusses ist abgestimmt.</option>
+                <option value="nein">Nein oder noch ungeklärt.</option>
+              </select>
+            </div>
+            <div id="nvtgruppe" hidden>
+              <label for="anschlussnvt">NVT-Kennung aus Ihren Anschlussunterlagen</label>
+              <input id="anschlussnvt" autocomplete="off" placeholder="NVT-Kennung" aria-describedby="nvthinweis">
+              <small id="nvthinweis">Die Kennung Ihres Netzverteilers grenzt die verfügbaren Einsatztage ein.</small>
+            </div>
             <label for="wunschtag">Gewünschter Tag *</label>
             <select id="wunschtag" name="wunschtag" required disabled>
               <option value="">Bitte zuerst den Ort eingeben</option>
@@ -390,7 +403,20 @@
     const availableWindows = (date) =>
       selectedDays.find(r=>r.day===date)?.windows || [];
 
-    const dayHours = date => publishedHours[projectField.value]?.[date]?.starts;
+    const releaseFor = date => publishedHours[projectField.value]?.[date];
+    const repairInput = document.querySelector('#reparaturanfrage');
+    const nvtInput = document.querySelector('#anschlussnvt');
+    const enteredNvt = () => nvtInput.value.trim().replace(/^NVT[\s-]*/i, '').trim();
+    const eligibleDay = row => {
+      const release = publishedHours[row.project]?.[row.day];
+      if (release?.priorRepair && repairInput.value !== 'ja') return false;
+      return !release?.nvts || release.nvts.includes(enteredNvt());
+    };
+    const dayHours = date => {
+      const release = releaseFor(date);
+      // Older versions see no bookable hours on restricted repair and NVT days.
+      return release?.requestPeriods ? undefined : release?.starts;
+    };
     const periodOf = time => time < '12:30' ? 'Vormittags' : time < '14:00' ? 'Mittags' : 'Nachmittags';
     const openHours = date => (dayHours(date) || []).filter(time => availableWindows(date).includes(periodOf(time)));
     const timeLabel = time => time + ' Uhr (±30 Minuten)';
@@ -427,6 +453,8 @@
           : 'Ausgebuchte Zeitfenster sind gesperrt. Bitte wählen Sie einen verfügbaren Zeitraum.';
 
       if (exact) windowMessage.textContent = 'Die Ankunft kann um etwa 30 Minuten abweichen. Wir bestätigen Ihren Termin per E-Mail.';
+      const notice = releaseFor(desiredDate.value)?.notice;
+      if (notice) windowMessage.textContent = notice;
       const alternatives = dateOptions(alternativeDate.value);
       const previousWindow = alternativeWindow.value;
       alternativeWindow.replaceChildren(new Option('Bitte auswählen', ''));
@@ -450,7 +478,16 @@
       projectField.replaceChildren(new Option('Projekt wählen',''),...names.map(n=>new Option(n,n)));
       projectField.value=names.length===1?names[0]:names.includes(previous)?previous:'';
       document.querySelector('#projektwahl').hidden=names.length<2;
-      selectedDays=matching.filter(r=>r.project===projectField.value);
+      const projectDays = matching.filter(row => row.project === projectField.value);
+      const hasRepairDays = projectDays.some(row => publishedHours[row.project]?.[row.day]?.priorRepair);
+      document.querySelector('#reparaturgruppe').hidden = !hasRepairDays;
+      repairInput.disabled = !hasRepairDays;
+      if (!hasRepairDays) repairInput.value = '';
+      const needsNvt = projectDays.some(row => publishedHours[row.project]?.[row.day]?.nvts);
+      document.querySelector('#nvtgruppe').hidden = !needsNvt;
+      nvtInput.disabled = !needsNvt;
+      if (!needsNvt) nvtInput.value = '';
+      selectedDays = projectDays.filter(eligibleDay);
       const dates=selectedDays.map(r=>r.day).sort();
 
       fillDateSelect(desiredDate, dates, dates.length ? 'Bitte einen Tag auswählen' : 'Keine Termine verfügbar');
@@ -466,6 +503,16 @@
 
       if(loadFailed){availabilityMessage.textContent='Die Terminfreigaben konnten nicht geladen werden. Bitte laden Sie die Seite erneut.';return;}
       if(names.length>1&&!projectField.value){availabilityMessage.textContent='Bitte wählen Sie Ihr Ausbauprojekt.';return;}
+      if (!dates.length && hasRepairDays && repairInput.value !== 'ja') {
+        availabilityMessage.textContent = 'Die Reparaturtage stehen für bereits mit Nexentra abgestimmte Fälle zur Verfügung.';
+        return;
+      }
+      if (needsNvt && !dates.length) {
+        availabilityMessage.textContent = nvtInput.value.trim()
+          ? 'Für diese NVT-Kennung sind aktuell keine Tage freigegeben.'
+          : 'Bitte geben Sie die NVT-Kennung aus Ihren Anschlussunterlagen ein.';
+        return;
+      }
       if (dates.length) {
         availabilityMessage.textContent = dates.length === 1
           ? `Für ${enteredCity} ist aktuell 1 Tag freigegeben.`
@@ -482,6 +529,8 @@
     loadCalendar().then(rows=>{calendar=rows;updateAvailableDates();}).catch(()=>{loadFailed=true;updateAvailableDates();});
     cityInput.addEventListener('input', updateAvailableDates);
     cityInput.addEventListener('change', updateAvailableDates);
+    nvtInput.addEventListener('input', updateAvailableDates);
+    repairInput.addEventListener('change', updateAvailableDates);
     desiredDate.addEventListener('change', updateAvailableWindows);
     alternativeDate.addEventListener('change', updateAvailableWindows);
     updateAvailableDates();
@@ -494,7 +543,7 @@
       form.dataset.sending='1';submitButton.disabled=true;
       try{calendar=await loadCalendar();loadFailed=false;}catch{loadFailed=true;calendar=[];}
       const project=projectField.value;
-      selectedDays=calendar.filter(r=>r.project===project);
+      selectedDays=calendar.filter(r=>r.project===project && eligibleDay(r));
 
       const selectedWindow = form.querySelector('input[name="zeitraum"]:checked')?.value || '–';
       const exact = Boolean(dayHours(desiredDate.value));
@@ -523,6 +572,8 @@
         `Kunden-/CS-ID: ${value('#csid')}`,
         '',
         `Wunschtag: ${desiredDate.value ? formatDate(desiredDate.value) : '–'}`,
+        ...(releaseFor(desiredDate.value)?.nvts ? ['Angegebene NVT-Kennung: ' + enteredNvt()] : []),
+        ...(releaseFor(desiredDate.value)?.purpose ? [`Einsatzart: ${releaseFor(desiredDate.value).purpose}`] : []),
         exact ? 'Gewünschte Ankunft: ' + timeLabel(hourSelect.value) : 'Bevorzugter Zeitraum: ' + labelForWindow(selectedWindow, desiredDate.value),
         `Alternativer Tag: ${alternativeDate.value ? formatDate(alternativeDate.value) : '–'}`,
         `Alternativer Zeitraum: ${value('#alternativzeitraum')}`,

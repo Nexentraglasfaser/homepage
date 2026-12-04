@@ -17,6 +17,24 @@
         "Erwitte-Norddorf",
         "Erwitte-Böckum"
       ]
+    },
+    "2026-12-21": {
+      "notice": "An diesen Tagen sind wir mit dem Tiefbau für Reparaturen vor Ort. Bitte beschreiben Sie die Störung im Feld „Bemerkungen“.",
+      "purpose": "Reparatur mit dem Tiefbau",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2026-12-22": {
+      "notice": "An diesen Tagen sind wir mit dem Tiefbau für Reparaturen vor Ort. Bitte beschreiben Sie die Störung im Feld „Bemerkungen“.",
+      "purpose": "Reparatur mit dem Tiefbau",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2026-12-23": {
+      "notice": "An diesen Tagen sind wir mit dem Tiefbau für Reparaturen vor Ort. Bitte beschreiben Sie die Störung im Feld „Bemerkungen“.",
+      "purpose": "Reparatur mit dem Tiefbau",
+      "starts": [],
+      "requestPeriods": true
     }
   },
   "Recklinghausen-Süd": {
@@ -27,6 +45,118 @@
       "starts": [
         "17:00"
       ]
+    },
+    "2026-12-15": {
+      "places": [
+        "Recklinghausen Süd"
+      ],
+      "priorRepair": true,
+      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
+      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2026-12-16": {
+      "places": [
+        "Recklinghausen Süd"
+      ],
+      "priorRepair": true,
+      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
+      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2026-12-17": {
+      "places": [
+        "Recklinghausen Süd"
+      ],
+      "priorRepair": true,
+      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
+      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2026-12-18": {
+      "places": [
+        "Recklinghausen Süd"
+      ],
+      "priorRepair": true,
+      "notice": "Diese Tage sind für bereits abgestimmte Reparaturen in Recklinghausen-Süd vorgesehen. Wir prüfen die Freigabe Ihres Anschlusses vor der Bestätigung.",
+      "purpose": "Abgestimmte Reparatur in Recklinghausen-Süd",
+      "starts": [],
+      "requestPeriods": true
+    }
+  },
+  "Belm-Vehrte": {
+    "2026-12-08": {
+      "places": [
+        "Belm",
+        "Vehrte",
+        "Belm OT Vehrte"
+      ],
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+    },
+    "2026-12-09": {
+      "places": [
+        "Belm",
+        "Vehrte",
+        "Belm OT Vehrte"
+      ],
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+    },
+    "2026-12-10": {
+      "places": [
+        "Belm",
+        "Vehrte",
+        "Belm OT Vehrte"
+      ],
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+    },
+    "2026-12-11": {
+      "places": [
+        "Belm",
+        "Vehrte",
+        "Belm OT Vehrte"
+      ],
+      "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen."
+    }
+  },
+  "Ense": {
+    "2027-01-05": {
+      "nvts": [
+        "1324",
+        "1325"
+      ],
+      "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2027-01-06": {
+      "nvts": [
+        "1324",
+        "1325"
+      ],
+      "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2027-01-07": {
+      "nvts": [
+        "1324",
+        "1325"
+      ],
+      "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
+      "starts": [],
+      "requestPeriods": true
+    },
+    "2027-01-08": {
+      "nvts": [
+        "1324",
+        "1325"
+      ],
+      "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
+      "starts": [],
+      "requestPeriods": true
     }
   }
 }
