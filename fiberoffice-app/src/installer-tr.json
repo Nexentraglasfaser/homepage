@@ -317,5 +317,21 @@
   "Noch kein Montagestatus dokumentiert; „Gebaut“ bezeichnet die Kundenlisten-Auswahl": "Montaj durumu henüz kayıtlı değil. “Gebaut” müşteri listesindeki seçimi belirtir.",
   "Was ist die Fehlerursache?": "Arızanın nedeni nedir?",
   "Was muss geklärt werden?": "Neyin netleştirilmesi gerekiyor?",
-  "Bitte den Klärungsbedarf kurz beschreiben.": "Lütfen neyin netleştirilmesi gerektiğini kısaca açıklayın."
+  "Bitte den Klärungsbedarf kurz beschreiben.": "Lütfen neyin netleştirilmesi gerektiğini kısaca açıklayın.",
+  "Lokal gespeichert · ausstehend": "Cihazda kayıtlı · gönderim bekliyor",
+  "Prüfung erforderlich": "Kontrol gerekiyor",
+  "Serverstand": "Sunucudaki kayıt",
+  "Lokale Eingabe und darauf aufbauende Änderungen verwerfen?": "Yerel kaydı ve buna dayanan değişiklikleri silmek istiyor musunuz?",
+  "Lokale Eingabe verwerfen": "Yerel kaydı sil",
+  "Im Büro geändert. Lokale Eingabe und Serverstand vergleichen.": "Büroda değiştirildi. Yerel kayıtla sunucu kaydını karşılaştırın.",
+  "Offline · zuletzt gespeicherte Tagesroute": "Çevrimdışı · son kaydedilen günlük rota",
+  "Eingabe vom Server bestätigt.": "Kayıt sunucu tarafından onaylandı.",
+  "Tagesroute für den Offline-Einsatz gespeichert.": "Günlük rota çevrimdışı kullanım için kaydedildi.",
+  "Tagesroute konnte auf diesem Gerät nicht gesichert werden.": "Günlük rota bu cihaza kaydedilemedi.",
+  "Der vollständige Verlauf ist bei Empfang verfügbar.": "Tüm geçmişe internet bağlantısı ile erişebilirsiniz.",
+  "Diese Datei ist bei Empfang verfügbar.": "Bu dosyaya internet bağlantısı ile erişebilirsiniz.",
+  "Anmeldung oder Freigabe geändert.": "Oturum veya erişim izni değişti.",
+  "Bitte die ausstehende Eingabe zuerst prüfen.": "Önce bekleyen kaydı kontrol edin.",
+  "Auf diesem Gerät wurde der Einsatz bereits geändert. Bitte neu öffnen.": "Bu görev cihazda zaten değiştirildi. Lütfen yeniden açın.",
+  "Für den Offline-Neustart die installierbare Monteur-App öffnen.": "Çevrimdışı yeniden başlatmak için kurulabilir montaj uygulamasını açın."
 }

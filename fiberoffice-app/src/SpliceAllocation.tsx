@@ -4,17 +4,17 @@ import {operationsClient} from './operations-client';
 
 type PlanLine={cabinet?:string;units?:string;cabinetCassette?:string;houseCassette?:string;fiber?:string;feed?:string;splitter?:string;output?:string;label?:string};
 export type Row={plan:{lines:PlanLine[]};source_label:string;source_version:string};
-export function SpliceAllocation({record}:{record:string}){
+export function SpliceAllocation({record,offline=false,cached}:{record:string;offline?:boolean;cached?:Row[]}){
  const t=useInstallerText();
  const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(false);
  useEffect(()=>{
-  let active=true;setRows([]);setError(false);
+  let active=true;setRows(cached??[]);setError(false);if(offline){setError(!cached);return;}
   void (async()=>{try{
    const c=await operationsClient(),r=await c.rpc('ops_splice_plan',{p_record:record});
    if(r.error)throw r.error;if(active)setRows(r.data||[]);
   }catch{if(active)setError(true);}})();
   return()=>{active=false;};
- },[record]);
+ },[record,offline,cached]);
  if(error)return <p role="status">{t("Die zusätzlichen Planbelegungen sind zurzeit nicht abrufbar.")}</p>;
  if(!rows.length)return null;
  return <section className="ops-source-detail"><details open><summary><strong>{t("Spleißplan / Belegung")}</strong></summary>

@@ -13,10 +13,10 @@ export function dayJobs(records:OperationRecord[],date:string,project:string){re
 import {distributorLocation} from './distributor-location';
 export {distributorLocation} from './distributor-location';
 import {readNavigation,saveNavigation} from './dashboard-navigation';
-export function StaffDay({records,open,loadRecords,compact=false,storageKey}:{storageKey?:string;compact?:boolean;records:OperationRecord[];open:(r:OperationRecord)=>void;loadRecords:(ids:string[])=>Promise<OperationRecord[]>}){
+export function StaffDay({records,open,loadRecords,compact=false,storageKey,initialDate}:{initialDate?:string;storageKey?:string;compact?:boolean;records:OperationRecord[];open:(r:OperationRecord)=>void;loadRecords:(ids:string[])=>Promise<OperationRecord[]>}){
  const t=useInstallerText();
  const [snapshot]=useState(()=>storageKey?readNavigation(storageKey):{});
- const [today,setToday]=useState(berlinToday),[chosenDate,setChosenDate]=useState<string|null>(typeof snapshot.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(snapshot.date)?snapshot.date:null);
+ const [today,setToday]=useState(berlinToday),[chosenDate,setChosenDate]=useState<string|null>(typeof snapshot.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(snapshot.date)?snapshot.date:initialDate??null);
  const [selection,setProject]=useState(typeof snapshot.project==='string'?snapshot.project:'');
  const project=records.some(r=>r.project===selection)?selection:'';
  useEffect(()=>{if(storageKey)saveNavigation(storageKey,{date:chosenDate,project});},[storageKey,chosenDate,project]);

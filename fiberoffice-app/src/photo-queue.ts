@@ -1,6 +1,6 @@
 export const photoChange='fiber-photo-change';
 export type Visit={id:string;address:string;project:string};
-export type Route={owner:string;tenant:string;day:string;visits:Visit[]};
+export type Route={owner:string;tenant:string;day:string;visits:Visit[];records?:import("./operations-model").OperationRecord[];me?:Pick<import("./OperationsApp").Me,"email"|"role"|"canEdit"|"canEditStatus"|"areas">;plans?:Record<string,import("./SpliceAllocation").Row[]>};
 export type Capture={id:string;owner:string;tenant:string;record:string;taken:string;name:string;mime:string;original?:Blob;receipt?:string;removing?:boolean;removed?:boolean;error?:string};
 let opening:Promise<IDBDatabase>|undefined;
 function database(){
@@ -33,11 +33,23 @@ export function localOwner():string|undefined{
 }
 export const berlinDay=(date=new Date())=>date.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 const routeKey='fiber-offline-day';
+let previousRoute:{text:string;route:Route}|undefined;
 export function readRoute():Route|undefined{
- try{const r:Route=JSON.parse(localStorage.getItem(routeKey)||'null');if(r?.owner===localOwner()&&r?.day===berlinDay())return r;}catch{}
+ try{
+  const owner=localOwner(),text=localStorage.getItem(routeKey);
+  if(!owner||!text)return;
+  if(text!==previousRoute?.text)previousRoute={text,route:JSON.parse(text)};
+  const route=previousRoute.route;
+  if(route.owner===owner&&(route.day===berlinDay()||route.records))return route;
+ }catch{/* An unreadable snapshot must not unlock an offline session. */}
 }
-export function rememberRoute(route:Route){if(route.owner===localOwner())localStorage.setItem(routeKey,JSON.stringify(route));}
-export function forgetRoute(){localStorage.removeItem(routeKey);}
+export function rememberRoute(route:Route){
+ if(route.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
+ const text=JSON.stringify(route);
+ if(text!==localStorage.getItem(routeKey))localStorage.setItem(routeKey,text);
+ previousRoute={text,route};
+}
+export function forgetRoute(){previousRoute=undefined;localStorage.removeItem(routeKey);}
 export async function enqueue(route:Route,record:string,file:File,native?:{id:string;taken:string}){
  if(route.owner!==localOwner())throw Error('Anmeldung hat gewechselt.');
  // Materialize camera-backed files before the OS releases its temporary file.
