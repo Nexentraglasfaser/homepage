@@ -49,3 +49,7 @@
  .documentation-file-row button {min-width:44px;width:44px;padding:0}
  .documentation-file-row button span {display:none}
 }
+.published-days ul {list-style:none;padding:0}
+.published-days li {display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .8rem;padding:.65rem 0;border-bottom:1px solid #dce5ef}
+.published-days li span {flex:1 1 18rem;line-height:1.55}
+.published-days li small {color:#465a6d}
