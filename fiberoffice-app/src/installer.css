@@ -156,3 +156,6 @@ html.installer-viewport,
 .installer-viewport .ops-dialog :is(button, input, select, textarea, iframe) {max-inline-size: 100%;}
 .installer-viewport .installer-sheet {touch-action: pan-x pan-y;}
 .installer-viewport .original-viewport {touch-action: none;}
+
+.installer-shell .ops-work-result .finding-reason {display:grid;gap:6px;margin:12px 0;font-weight:650;}
+.installer-shell .finding-reason textarea {width:100%;min-height:5rem;resize:vertical;}

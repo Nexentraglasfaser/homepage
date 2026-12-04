@@ -314,5 +314,8 @@
   "Aktueller technischer Fehler im Quellvermerk": "Güncel kaynak notunda teknik arıza bildirildi",
   "Kein Gesamtabschluss dokumentiert": "İşin tümünün tamamlandığı belgelenmedi",
   "Kein eindeutiger Montageabschluss oder aktiver Fehler im Statusfeld. „HA gebaut“ allein genügt nicht.": "Durum alanında tamamlanma veya etkin arıza açıkça belirtilmemiş. Yalnızca “HA gebaut” bilgisi yeterli değil.",
-  "Noch kein Montagestatus dokumentiert; „Gebaut“ bezeichnet die Kundenlisten-Auswahl": "Montaj durumu henüz kayıtlı değil. “Gebaut” müşteri listesindeki seçimi belirtir."
+  "Noch kein Montagestatus dokumentiert; „Gebaut“ bezeichnet die Kundenlisten-Auswahl": "Montaj durumu henüz kayıtlı değil. “Gebaut” müşteri listesindeki seçimi belirtir.",
+  "Was ist die Fehlerursache?": "Arızanın nedeni nedir?",
+  "Was muss geklärt werden?": "Neyin netleştirilmesi gerekiyor?",
+  "Bitte den Klärungsbedarf kurz beschreiben.": "Lütfen neyin netleştirilmesi gerektiğini kısaca açıklayın."
 }

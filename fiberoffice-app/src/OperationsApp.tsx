@@ -1,3 +1,4 @@
+import {readFindingReason} from './fault-finding';
 import {LanguageSwitch,useInstallerText} from './installer-language';
 import {allowedArea,areaLabels,type Area,type Areas} from './area-rights';
 import {ProjectPicker} from './ProjectPicker';
@@ -178,6 +179,14 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  const [resultNote,setResultNote]=useState(''),[resultChanged,setResultChanged]=useState(false);
  const resultInput=useRef<HTMLInputElement>(null),saveError=useRef<HTMLDivElement>(null);
  const ref=useRef<HTMLDialogElement>(null),[note,setNote]=useState(recordNote(r)),[status,setStatus]=useState<OperationStatus>(classify(r).status),[appointment,setAppointment]=useState(appointmentNotes(r.overrides.appointment??r.appointment)),[start,setStart]=useState(appointmentTimes(r).start),[end,setEnd]=useState(appointmentTimes(r).end),[scheduleChanged,setScheduleChanged]=useState(false),[date,setDate]=useState(appointmentDate(r)),[steps,setSteps]=useState(r.overrides.steps||[false,false,false,false,false]),[assignee,setAssignee]=useState(r.overrides.assignee||''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [reasons,setReasons]=useState(()=>({
+  Fehlerstelle:status==='Fehlerstelle'?readFindingReason(note,status):'',
+  Klärung:status==='Klärung'?readFindingReason(note,status):''
+ }));
+ const reasonInput=useRef<HTMLTextAreaElement>(null);
+ const findingStatus=installerView&&(status==='Fehlerstelle'||status==='Klärung')?status:null;
+ const activeRemark=findingStatus?reasons[findingStatus]:resultNote;
+ const currentResultNote=()=>resultChanged?workResultNote(status,steps,activeRemark,note):note;
  const contactFields = [['customer','Kunde / Ansprechpartner'],['phone','Telefon'],['phone2','Weiterer Kontakt'],['email','E-Mail']] as const;
  const [contacts,setContacts]=useState({customer:r.customer??'',phone:r.phone??'',phone2:r.phone2??'',email:r.email??''});
  const [cable,setCable]=useState(()=>cableValues(r.overrides));
@@ -188,15 +197,15 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  },[updatedRecord,r.version,hasDraft,busy,loadUpdated]);
  const reasonRequired=['Klärung','Storniert'].includes(status);
  useEffect(()=>{ref.current?.showModal();},[]);
- useEffect(()=>{if(error)saveError.current?.scrollIntoView({block:'nearest'});},[error]);
+ useEffect(()=>{if(error&&findingStatus&&reasonRequired&&!activeRemark.trim())reasonInput.current?.focus();else if(error)saveError.current?.scrollIntoView({block:'nearest'});},[error]);
  const chooseResult=(next:OperationStatus)=>{
   if(installerView && next==='Fertiggestellt'){
    setSteps(current=>[!!current[0],!!current[1],true,true,true]);
   }
-  setStatus(next);setResultChanged(true);setError('');if(['Klärung','Storniert'].includes(next))revealReason();};
+  setStatus(next);setResultChanged(true);setError('');if(next==='Storniert'||(!installerView&&next==='Klärung'))revealReason();};
  const changeStep=(i:number,checked:boolean)=>{const next=steps.map((v,j)=>i===j?checked:v);setSteps(next);setStatus(statusAfterSteps(status,next));setResultChanged(true);};
  const clearAppointment=()=>{const cleared=removeAppointment(status,date,appointment,note);setDate(cleared.date);setStart('');setEnd('');setScheduleChanged(true);setAppointment(cleared.appointment);setNote(cleared.note);setStatus(cleared.status);};
- const save=async()=>{setBusy(true);setError('');try{if(resultChanged&&reasonRequired&&!resultNote.trim()){revealReason();throw Error('Bitte unter „Neue Bemerkung“ den Grund eintragen, zum Beispiel „keine Luft“. Es wurde noch nichts gespeichert.');}const patch:Record<string,unknown>={};if(me.canEdit){patch.note=note;patch.appointment=scheduleChanged?plannedAppointment(date,start,end,appointment && !/^Geplanter Termin:/.test(r.overrides.appointment??r.appointment) && (date!==appointmentDate(r)||start!==appointmentTimes(r).start||end!==appointmentTimes(r).end)?'Bisheriger Termin-/Zugangshinweis (aktuelle Planung siehe oben): '+appointment:appointment):(r.overrides.appointment??r.appointment);patch.date=date;if(me.role==='admin')patch.assignee=assignee;}if(me.canEditStatus){patch.status=status;patch.steps=steps;patch.note=resultChanged?workResultNote(status,steps,resultNote,note):note;}if(me.role==='admin'){
+ const save=async()=>{setBusy(true);setError('');try{if(resultChanged&&reasonRequired&&!activeRemark.trim()){if(findingStatus)throw Error('Bitte den Klärungsbedarf kurz beschreiben.');revealReason();throw Error('Bitte unter „Neue Bemerkung“ den Grund eintragen, zum Beispiel „keine Luft“. Es wurde noch nichts gespeichert.');}const patch:Record<string,unknown>={};if(me.canEdit){patch.note=note;patch.appointment=scheduleChanged?plannedAppointment(date,start,end,appointment && !/^Geplanter Termin:/.test(r.overrides.appointment??r.appointment) && (date!==appointmentDate(r)||start!==appointmentTimes(r).start||end!==appointmentTimes(r).end)?'Bisheriger Termin-/Zugangshinweis (aktuelle Planung siehe oben): '+appointment:appointment):(r.overrides.appointment??r.appointment);patch.date=date;if(me.role==='admin')patch.assignee=assignee;}if(me.canEditStatus){patch.status=status;patch.steps=steps;patch.note=currentResultNote();}if(me.role==='admin'){
   const changedContacts=Object.fromEntries(contactFields.filter(([key])=>contacts[key].trim()!==(r[key]??'')).map(([key])=>[key,contacts[key].trim()]));
   if(Object.keys(changedContacts).length && !resultChanged && !scheduleChanged && note===recordNote(r) && assignee===(r.overrides.assignee||'')){
    for(const key of Object.keys(patch))delete patch[key];
@@ -220,19 +229,26 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  {updatedRecord && updatedRecord.version>r.version && hasDraft && <div role="status" className="error">{t("Diese Adresse wurde auf einem anderen Gerät geändert. Deine Eingaben sind noch offen. ")}<button type="button" disabled={busy} onClick={()=>loadUpdated?.(updatedRecord)}>{t("Entwurf verwerfen und neuen Stand laden")}</button></div>}
  {installerView&&me.canEditStatus&&<PhotoCapture record={r.id}/>}
  {installerView&&<section><button type="button" aria-expanded={remarks} aria-controls="visit-remarks" onClick={()=>setRemarks(!remarks)}>{t("Bemerkungen")}</button>
- <div id="visit-remarks" hidden={!remarks}><p>{r.appointment===classify(r).basis?r.appointment:t(classify(r).basis)}</p>{resultNoteField}{noteField}{appointmentField}{trailFields}</div></section>}
+ <div id="visit-remarks" hidden={!remarks}><p>{r.appointment===classify(r).basis?r.appointment:t(classify(r).basis)}</p>{!findingStatus&&resultNoteField}{noteField}{appointmentField}{trailFields}</div></section>}
  {installerView&&me.canEditStatus&&<button type="button" className="job-entry-jump" onClick={()=>{const target=ref.current?.querySelector<HTMLElement>('#cable-measurements');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>{t("Montagedaten eintragen")}</button>}
  {!isLocal()&&allowedArea(me,'projectFiles')&&<SpliceAllocation key={r.id} record={r.id}/>}<ConnectionDetails record={updatedRecord??r} navigation={installerView}/>{installerView&&!hasPlanProject(r.project)&&<section><h3>{t("NVT-Standort")}</h3><CabinetRoute location={distributorLocation(r)} project={r.project}/></section>}
- {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,resultNote,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
-  if(resultChanged&&reasonRequired&&!resultNote.trim())throw Error('Bitte zuerst die Ergebnisbemerkung eintragen.');
-  const currentNote=resultChanged?workResultNote(status,steps,resultNote,note):note;
+ {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,activeRemark,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
+  if(resultChanged&&reasonRequired&&!activeRemark.trim())throw Error('Bitte zuerst die Ergebnisbemerkung eintragen.');
+  const currentNote=currentResultNote();
   return [{...r,overrides:{...r.overrides,...cablePatch(cable,r.overrides),status,steps,note:currentNote}}];
  }}/>}
  <div className="ops-detail-grid">{[['Ort / PLZ',[r.postcode,r.city].filter(Boolean).join(' ')],...(me.role==='admin'?[]:contactFields.map(([key,label])=>[label,r[key]])),...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),['Rohrfarbe',r.pipe],['Wohneinheiten laut Quelle',r.units],['NE4 laut Quelle',r.ne4]].map(([label,value])=><div key={label}><small>{t(label)}</small><strong>{value||t("Nicht hinterlegt")}</strong></div>)}</div>
  {me.role==='admin'&&<fieldset className="ops-edit-grid"><legend>{t("Kontaktdaten bearbeiten")}</legend>{contactFields.map(([key,label])=><label key={key}>{t(label)}<input type={key==='email'?'email':key==='customer'?'text':'tel'} maxLength={1000} value={contacts[key]} onChange={e=>setContacts({...contacts,[key]:e.target.value})}/></label>)}</fieldset>}
  {!!r.conflicts.length&&<details className="ops-conflicts"><summary>{r.conflicts.length}{t(" Abweichungen zwischen Quellen – prüfen")}</summary>{r.conflicts.map((c,i)=><p key={i}><strong>{c.field}</strong><br/>{c.values.join(' / ')}</p>)}</details>}
  <CableMeasurements values={cable} change={(key,value)=>setCable(old=>({...old,[key]:value}))} units={r.units} pipe={r.pipe} editable={me.canEditStatus}/>
- <section className="ops-work-result"><h3>{t("Arbeitsergebnis")}</h3><div className="ops-result-buttons">{([['Fertiggestellt','Erledigt'],['Fehlerstelle','Fehlerstelle'],['Offen','Offen'],['Klärung','Klärungsbedarf'],['Storniert','Storniert']] as const).map(([value,label])=><button key={value} disabled={!me.canEditStatus} className={status===value?'selected':''} onClick={()=>chooseResult(value)}>{t(label)}</button>)}</div><div className="ops-steps">{['Hausbegehung','Hauseinführung','Eingeblasen','Gespleißt','Dokumentiert'].map((label,i)=><label key={label}><input type="checkbox" disabled={!me.canEditStatus} checked={steps[i]} onChange={e=>changeStep(i,e.target.checked)}/>{t(label)}</label>)}</div><p>{t("Zuordnung: ")}<strong>{t(overviewStatus({...r,overrides:{...r.overrides,status}}))}</strong>{status==='Teilleistung'?t(" · Arbeit begonnen"):''}</p><small>{t("Eingeblasen + gespleißt + dokumentiert → fertiggestellt. Einzelne Schritte bleiben offen. Ein gemeldeter Fehler bleibt bestehen, bis du ihn als behoben bestätigst.")}</small>{status==='Fehlerstelle'&&me.canEditStatus&&<button onClick={()=>chooseResult(statusAfterSteps('Offen',steps))}>{t("Fehler behoben")}</button>}{!installerView&&resultNoteField}</section>
+ <section className="ops-work-result"><h3>{t("Arbeitsergebnis")}</h3><div className="ops-result-buttons">{([['Fertiggestellt','Erledigt'],['Fehlerstelle','Fehlerstelle'],['Offen','Offen'],['Klärung','Klärungsbedarf'],['Storniert','Storniert']] as const).map(([value,label])=><button key={value} disabled={!me.canEditStatus} className={status===value?'selected':''} onClick={()=>chooseResult(value)}>{t(label)}</button>)}</div>
+ {findingStatus&&<label className="finding-reason">
+  {t(findingStatus==='Fehlerstelle'?'Was ist die Fehlerursache?':'Was muss geklärt werden?')}
+  <textarea ref={reasonInput} rows={3} disabled={!me.canEditStatus} value={reasons[findingStatus]}
+   aria-required={reasonRequired&&resultChanged} aria-invalid={Boolean(error&&reasonRequired&&!activeRemark.trim())}
+   onChange={event=>{const value=event.target.value;setReasons(previous=>({...previous,[findingStatus]:value}));setResultChanged(true);setError('');}}/>
+ </label>}
+ <div className="ops-steps">{['Hausbegehung','Hauseinführung','Eingeblasen','Gespleißt','Dokumentiert'].map((label,i)=><label key={label}><input type="checkbox" disabled={!me.canEditStatus} checked={steps[i]} onChange={e=>changeStep(i,e.target.checked)}/>{t(label)}</label>)}</div><p>{t("Zuordnung: ")}<strong>{t(overviewStatus({...r,overrides:{...r.overrides,status}}))}</strong>{status==='Teilleistung'?t(" · Arbeit begonnen"):''}</p><small>{t("Eingeblasen + gespleißt + dokumentiert → fertiggestellt. Einzelne Schritte bleiben offen. Ein gemeldeter Fehler bleibt bestehen, bis du ihn als behoben bestätigst.")}</small>{status==='Fehlerstelle'&&me.canEditStatus&&<button onClick={()=>chooseResult(statusAfterSteps('Offen',steps))}>{t("Fehler behoben")}</button>}{!installerView&&resultNoteField}</section>
 
  <div className="ops-edit-grid"><label>{t("Termindatum")}<input disabled={!me.canEdit} type="date" value={date} onChange={e=>{setDate(e.target.value);setScheduleChanged(true);}}/></label><label>{t("Beginn")}<input disabled={!me.canEdit} type="time" value={start} onChange={e=>{setStart(e.target.value);setScheduleChanged(true);}}/></label><label>{t("Ende")}<input disabled={!me.canEdit} type="time" value={end} onChange={e=>{setEnd(e.target.value);setScheduleChanged(true);}}/></label><label>{t("Zuweisung (E-Mail)")}<input disabled={me.role!=='admin'} value={assignee} onChange={e=>setAssignee(e.target.value)}/></label></div>{!installerView&&appointmentField}{me.canEdit&&<div><button type="button" disabled={busy||(!date&&!appointment&&status!=='Terminiert')} onClick={clearAppointment}>{t("Termin entfernen")}</button><small>{t("Entfernt Datum und Zeitfenster. Anschließend „Änderung speichern“ klicken.")}</small></div>}{!installerView&&noteField}
 
