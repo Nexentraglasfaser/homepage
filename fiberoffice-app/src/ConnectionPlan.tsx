@@ -31,18 +31,18 @@ function Source({value}: {value?: Evidence}) {
   return <details><summary>{t("Quelle")}</summary><small>{value.source}</small></details>;
 }
 
-function CassetteDetails({box, candidate}: {box?: Cassette; candidate: boolean}) {
+function CassetteDetails({box, candidate, showSource}: {box?: Cassette; candidate: boolean; showSource:boolean}) {
  const t=useInstallerText();
   return <div>
     <h3>{t("Kassette")}</h3>
     {(box?.planSide || box?.planPosition) && <p>{candidate && t("Vorläufig · ")}{t("Planseite ")}{box.planSide || t("offen")}{t(" · Planposition ")}{box.planPosition || t("offen")}
     </p>}
     <p>{verified(box) && box?.side && <>{t("Seite ")}{box.side} · </>}{t("Physische Kassette ")}{verified(box) && box?.number ? box.number : t("offen")}</p>
-    <Source value={box}/>
+    {showSource&&<Source value={box}/>}
   </div>;
 }
 
-function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['splice']; project: string; candidate: boolean}) {
+function SpliceDetails({splice, project, candidate, showSource}: {splice?: ConnectionPlan['splice']; project: string; candidate: boolean; showSource:boolean}) {
  const t=useInstallerText();
   const rows = splice?.rows?.length ? splice.rows : splice ? [splice] : [];
   return <div><h3>{t("Spleißen an")}</h3>
@@ -57,7 +57,7 @@ function SpliceDetails({splice, project, candidate}: {splice?: ConnectionPlan['s
           ? <>{planOnly && <p><strong>{t("Planbelegung · Freigabe und Belegung vor Ort prüfen")}</strong></p>}{labels.length > 0 && <p>{labels.join(' · ')}</p>}
               {row.target && <p>{row.target}</p>}{!labels.length && !row.target && <p>{t("Spleißziel offen")}</p>}</>
           : <p>{t("Spleißziel offen · Zuordnung prüfen")}</p>}
-        <Source value={evidence}/>
+        {showSource&&<Source value={evidence}/>}
       </div>;
     }) : <p>{project === 'Dortmund' ? t("Splitter / Faser offen") : t("MUX / Splitter offen")}</p>}
   </div>;
@@ -89,12 +89,12 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
         <p>{documentedSite && <strong>{t("Schrankstandort laut Plan")}<br/></strong>}{network.location ? <>
           {network.locationStatus === 'provisional' && !/vorläufig/i.test(network.location) && t("Vorläufiger Standort · ")}
           {navigation ? <CabinetRoute location={network.location} network={network} project={record.project}/> : network.location}</> : navigation && network.coordinates ? <CabinetRoute location="Schrankkoordinaten" network={network} project={record.project}/> : location ? <>{t("Standorthinweis aus Bestand · ")}{navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : t("Standortadresse offen")}</p>
-        {documentedSite && <small>{t("Quelle: ")}{documentedSite}</small>}
-        {!compact && <Source value={network}/>}
+        {documentedSite && !navigation && <small>{t("Quelle: ")}{documentedSite}</small>}
+        {!compact && !navigation && <Source value={network}/>}
       </> : <p>{record.nvt ? t("Listenangabe · ") + record.nvt : t("Kennung offen")}<br/>
         {location && location !== 'Adresse nicht hinterlegt' ? <>{t("Standorthinweis aus Bestand · ")}{navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : t("Standortadresse offen")}</p>}
     </div>
-    {!compact && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate}/>
-      <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate}/></>}
+    {!compact && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate} showSource={!navigation}/>
+      <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate} showSource={!navigation}/></>}
   </section>;
 }

@@ -20,11 +20,13 @@ export function HouseRoute({record,id,showContact}: {record:OperationRecord; id?
 export function CabinetRoute({location,project,network}: {location:string; project:string; network?:ConnectionPlan['network']}) {
  const t=useInstallerText();
   const route=cabinetRoute(location,project,network);
-  if(!route)return <>{location}</>;
+  const label=location.replace(/\s*\((?:vorläufiger (?:Listen|Tageslisten)hinweis|Standort laut Lageplan)\)\s*$/i,'');
+  const removedProvisional=label!==location&&/vorläufig/i.test(location);
+  if(!route)return <>{label}{removedProvisional&&<small>{t("Standorthinweis vorläufig")}</small>}</>;
   return <><a className="job-map-link" href={route.href} target="_blank" rel="noopener noreferrer"
     aria-label={t("Fahrtroute zum NVT")+(route.approximate?t(" bis zum Orientierungspunkt"):'')+': '+route.anchor}>
-    {location} <MapPin size={16} aria-hidden="true"/></a>
+    {label} <MapPin size={16} aria-hidden="true"/></a>
     {route.approximate && <small>{t("Fahrtroute bis ")}{route.anchor}{t(". Lagehinweis vor Ort beachten.")}</small>}
-    {route.provisional && !/vorläufig/i.test(location) && <small>{t("Standorthinweis vorläufig")}</small>}
+    {(route.provisional || removedProvisional) && !/vorläufig/i.test(label) && <small>{t("Standorthinweis vorläufig")}</small>}
   </>;
 }
