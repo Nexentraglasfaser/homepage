@@ -127,7 +127,6 @@
       "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
       "onlyPlaces": true,
       "starts": [
-        "13:00",
         "13:45",
         "14:30",
         "15:15",
@@ -151,7 +150,6 @@
         "11:30",
         "13:00",
         "13:45",
-        "14:30",
         "15:15",
         "16:00"
       ]
@@ -225,7 +223,6 @@
       ],
       "notice": "Wir prüfen die angegebene NVT-Kennung und die Anschlussadresse vor der Terminbestätigung.",
       "starts": [
-        "07:30",
         "08:30",
         "09:30",
         "11:30",
