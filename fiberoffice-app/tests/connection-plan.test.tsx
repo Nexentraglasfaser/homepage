@@ -69,3 +69,19 @@ it('binds a documented house without an operator ID to its record and full addre
     expect(html({...record,...changed})).not.toContain('NVT-Test');
   }
 });
+
+it('separates a conflicting Belm cabinet from the house, cable capacity and occupied fibers',()=>{
+  const house={street:'Testweg',number:'9',city:'Belm',postcode:'49191'};
+  const data={planNvt:'03',listNvt:'07',planSite:'Teststraße 3, 49191 Belm',listSite:'Teststraße 7, 49191 Belm',
+    listUnits:'4',planUnits:'2',strand:'1',pipe:'9',color:'türkis',listStrand:'1',listPipe:'rot',issue:'cabinet',
+    capacity:'6 GF',fibers:[1],feed:'2',splitter:'3',outputs:[8],a:'7-8',b:'B 7',re:'17',listSource:'Hausliste',planSource:'Plan'};
+  const r={...job,...house,project:'Belm-Vehrte',reference:'',id:'belm-test',
+    connectionPlan:{project:'Belm-Vehrte',reference:'',recordId:'belm-test',documentedHouse:house,belm:data}};
+  for(const compact of [false,true]){
+    const view=renderToStaticMarkup(<ConnectionDetails record={r} navigation compact={compact}/>);
+    for(const text of ['Schrank und Spleißziel vor Anfahrt klären','NVT 03','NVT 07','Hausliste 4 · Plan 2',
+      '6 GF','Belegte HA-Fasern · 1 (1)','Splitter 2:32 Nr. 3','Ausgänge 8','HK-Faser 2','MUX im Plan nicht angegeben'])expect(view).toContain(text);
+    expect(view).not.toContain('google.com/maps');
+  }
+  expect(html({...r,number:'9a'})).not.toContain('Teststraße 3');
+});

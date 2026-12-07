@@ -335,5 +335,22 @@
   "Anmeldung oder Freigabe geändert.": "Oturum veya erişim izni değişti.",
   "Bitte die ausstehende Eingabe zuerst prüfen.": "Önce bekleyen kaydı kontrol edin.",
   "Auf diesem Gerät wurde der Einsatz bereits geändert. Bitte neu öffnen.": "Bu görev cihazda zaten değiştirildi. Lütfen yeniden açın.",
-  "Für den Offline-Neustart die installierbare Monteur-App öffnen.": "Çevrimdışı yeniden başlatmak için kurulabilir montaj uygulamasını açın."
+  "Für den Offline-Neustart die installierbare Monteur-App öffnen.": "Çevrimdışı yeniden başlatmak için kurulabilir montaj uygulamasını açın.",
+  "Abweichende NVT-Zuordnung": "NVT ataması farklı",
+  "Bau-NVT laut Telefonübergabe": "Telefonla bildirilen montaj NVT’si",
+  "Schrank und Spleißziel vor Anfahrt klären.": "Gitmeden önce dolabı ve ek hedefini doğrulayın.",
+  "Rohr und Strang": "Boru ve demet",
+  "Hausliste": "Bina listesi",
+  "Plan": "Plan",
+  "Strang": "Demet",
+  "Rohr": "Boru",
+  "Angabe von Cem": "Cem’in bildirdiği",
+  "Rohr vor Ort prüfen.": "Boruyu sahada kontrol edin.",
+  "Hauskabel laut Plan": "Planda bina kablosu",
+  "Belegte HA-Fasern": "Kullanılan bina bağlantı fiberleri",
+  "Spleißplan": "Ek planı",
+  "Planreferenz · Spleißziel offen": "Plan referansı · ek hedefi belirsiz",
+  "Ausgänge": "Çıkışlar",
+  "MUX im Plan nicht angegeben": "Planda MUX belirtilmemiş",
+  "Kassetten laut Plan": "Plandaki kasetler"
 }

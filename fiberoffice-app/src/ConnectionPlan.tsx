@@ -1,3 +1,4 @@
+import {BelmDetails, type BelmPlan} from './BelmPlan';
 import {useInstallerText} from './installer-language';
 import {CabinetRoute} from './JobRoutes';
 import {distributorLocation, locationForDistributor} from './distributor-location';
@@ -11,6 +12,7 @@ type Splice = Evidence & {
 type Cassette = Evidence & {side?: string; number?: string; planSide?: string; planPosition?: string};
 export type ConnectionPlan = {
   project: string; reference: string; recordId?: string; officialReference?: string;
+  belm?: BelmPlan;
   documentedHouse?: {street:string; number:string; postcode:string; city:string};
   network?: Evidence & {code?: string; location?: string; coordinates?: {lat:number;lng:number}; locationStatus?: Evidence['status']; locationSource?: string};
   cassette?: Cassette;
@@ -18,7 +20,7 @@ export type ConnectionPlan = {
 };
 
 export function hasPlanProject(project: string) {
-  return ['Dortmund', 'Münster', 'Bad Sassendorf', 'Recklinghausen-Süd'].includes(project);
+  return ['Dortmund', 'Münster', 'Bad Sassendorf', 'Recklinghausen-Süd', 'Belm-Vehrte'].includes(project);
 }
 
 function verified(value?: Evidence) {
@@ -63,9 +65,7 @@ function SpliceDetails({splice, project, candidate, showSource}: {splice?: Conne
   </div>;
 }
 
-export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {
- const t=useInstallerText();
-  if (!hasPlanProject(record.project)) return null;
+export function matchingConnectionPlan(record:OperationRecord) {
   const stored = record.connectionPlan;
   const house = stored?.documentedHouse;
   const matchesDocumentedHouse = house && ['street','number','postcode','city'].every(key => {
@@ -75,8 +75,15 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
   const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(
     record.id && stored?.recordId === record.id && !stored.reference && (stored.officialReference || matchesDocumentedHouse)
   );
-  const plan = sameAddress && stored?.project === record.project ? stored : undefined;
+  return sameAddress && stored?.project === record.project ? stored : undefined;
+}
+
+export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {
+ const t=useInstallerText();
+  if (!hasPlanProject(record.project)) return null;
+  const plan = matchingConnectionPlan(record);
   const network = plan?.network;
+  if (record.project === 'Belm-Vehrte' && plan?.belm) return <BelmDetails data={plan.belm} network={network} navigation={navigation} compact={compact}/>;
   const candidate = Boolean(network && !verified(network));
   const location = network ? (!network.location && locationForDistributor(record, network.code)) : distributorLocation(record);
   const documentedSite = network?.location && network.locationStatus === 'verified' && network.locationSource?.trim();
