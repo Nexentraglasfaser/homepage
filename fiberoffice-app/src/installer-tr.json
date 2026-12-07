@@ -351,6 +351,8 @@
   "Spleißplan": "Ek planı",
   "Planreferenz · Spleißziel offen": "Plan referansı · ek hedefi belirsiz",
   "Ausgänge": "Çıkışlar",
-  "MUX im Plan nicht angegeben": "Planda MUX belirtilmemiş",
+  "MUX / Splitter": "MUX / Splitter",
+  "Typ": "Tip",
+  "Nr.": "No.",
   "Kassetten laut Plan": "Plandaki kasetler"
 }

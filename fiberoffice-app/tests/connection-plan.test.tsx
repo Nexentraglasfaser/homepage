@@ -80,7 +80,7 @@ it('separates a conflicting Belm cabinet from the house, cable capacity and occu
   for(const compact of [false,true]){
     const view=renderToStaticMarkup(<ConnectionDetails record={r} navigation compact={compact}/>);
     for(const text of ['Schrank und Spleißziel vor Anfahrt klären','NVT 03','NVT 07','Hausliste 4 · Plan 2',
-      '6 GF','Belegte HA-Fasern · 1 (1)','Splitter 2:32 Nr. 3','Ausgänge 8','HK-Faser 2','MUX im Plan nicht angegeben'])expect(view).toContain(text);
+      '6 GF','Belegte HA-Fasern · 1 (1)','MUX / Splitter Nr. 3','Ausgang 8','HK-Faser 2','Typ 2:32'])expect(view).toContain(text);
     expect(view).not.toContain('google.com/maps');
   }
   expect(html({...r,number:'9a'})).not.toContain('Teststraße 3');

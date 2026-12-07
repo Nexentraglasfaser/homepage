@@ -1,3 +1,4 @@
+import {BelmSplitter} from './BelmSplitter';
 import {CabinetRoute} from './JobRoutes';
 import {useInstallerText} from './installer-language';
 import type {ConnectionPlan} from './ConnectionPlan';
@@ -17,6 +18,7 @@ export function BelmDetails({data,network,navigation,compact}:{
   const units=data.listUnits===data.planUnits ? data.planUnits :
     t('Hausliste')+' '+(data.listUnits||t('offen'))+' · '+t('Plan')+' '+data.planUnits;
   return <section aria-label={t('Anschlusstechnik')} className="connection-plan">
+    <BelmSplitter number={data.splitter} outputs={data.outputs.join(', ')} type="2:32" planOnly={data.issue==='cabinet'}/>
     <div><h3>{t('Netzverteiler')}</h3>
       {data.planNvt!==data.listNvt && <p><strong>{t('Abweichende NVT-Zuordnung')}</strong><br/>
         {t('Hausliste')} · NVT {data.listNvt} · {data.listSite}<br/>
@@ -34,9 +36,7 @@ export function BelmDetails({data,network,navigation,compact}:{
       {t('Belegte HA-Fasern')} · {data.fibers.length} ({data.fibers.join(', ')})</p>
     </div>
     <div><h3>{t('Spleißplan')} · NVT {data.planNvt}</h3>
-      {data.issue==='cabinet' && <p><strong>{t('Planreferenz · Spleißziel offen')}</strong></p>}
-      <p>{t('Splitter')} 2:32 Nr. {data.splitter} · {t('Ausgänge')} {data.outputs.join(', ')}<br/>
-        {t('HK-Faser')} {data.feed} · {t('MUX im Plan nicht angegeben')}</p>
+      <p>{t('HK-Faser')} {data.feed}</p>
       <p>{t('Kassetten laut Plan')} · A {data.a} / {data.b} · RE {data.re}</p>
     </div>
     {!compact && !navigation && <div><small>{data.planSource} · {data.listSource}</small></div>}
