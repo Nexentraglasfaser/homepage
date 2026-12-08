@@ -1,3 +1,5 @@
+import {pipeValue} from './installer-pipe';
+import {matchingConnectionPlan} from './matching-connection-plan';
 import {installerNote,installerAppointmentNotes} from './installer-notes';
 import {readFindingReason} from './fault-finding';
 import {LanguageSwitch,useInstallerText} from './installer-language';
@@ -10,7 +12,7 @@ import {distributorLocation} from './distributor-location';
 import {HouseRoute,CabinetRoute} from './JobRoutes';
 import {saveBlob} from './save-blob';
 import {SpliceAllocation} from './SpliceAllocation';
-import {ConnectionDetails,hasPlanProject,matchingConnectionPlan} from './ConnectionPlan';
+import {ConnectionDetails,hasPlanProject} from './ConnectionPlan';
 import {AppointmentDays} from './AppointmentDays';
 import {readReportRecords} from './operations-client';
 import {StatusReportButton} from './StatusReportButton';
@@ -237,15 +239,15 @@ export function RecordDialog({record:r,data,me,close,saved,installerView=false,u
  <div id="visit-remarks" hidden={!remarks}>{!findingStatus&&resultNoteField}{noteField}{appointmentField}{trailFields}</div></section>}
  {installerView&&me.canEditStatus&&<button type="button" className="job-entry-jump" onClick={()=>{const target=ref.current?.querySelector<HTMLElement>('#cable-measurements');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>{t("Montagedaten eintragen")}</button>}
  {r.project!=='Belm-Vehrte'&&!isLocal()&&allowedArea(me,'projectFiles')&&<SpliceAllocation showSource={!installerView} key={r.id} record={r.id} offline={offlineMode} cached={offlinePlans}/>}<ConnectionDetails record={updatedRecord??r} navigation={installerView}/>{installerView&&!hasPlanProject(r.project)&&<section><h3>{t("NVT-Standort")}</h3><CabinetRoute location={distributorLocation(r)} project={r.project}/></section>}
- {installerView&&<StatusReportButton key={JSON.stringify([r.id,r.version,status,steps,note,activeRemark,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
+ {installerView&&<StatusReportButton installerView key={JSON.stringify([r.id,r.version,status,steps,note,activeRemark,cable])} disabled={busy||!!(updatedRecord&&updatedRecord.version>r.version)} date={new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})} records={()=>{
   if(resultChanged&&reasonRequired&&!activeRemark.trim())throw Error('Bitte zuerst die Ergebnisbemerkung eintragen.');
   const currentNote=currentResultNote();
   return [{...r,overrides:{...r.overrides,...cablePatch(cable,r.overrides),status,steps,note:currentNote}}];
  }}/>}
- <div className="ops-detail-grid">{[['Ort / PLZ',[r.postcode,r.city].filter(Boolean).join(' ')],...(me.role==='admin'?[]:contactFields.map(([key,label])=>[label,r[key]])),...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),...(installerView&&r.project==='Belm-Vehrte'&&matchingConnectionPlan(r)?.belm?[]:[['Rohrfarbe',r.pipe],[installerView?'Wohneinheiten':'Wohneinheiten laut Quelle',r.units]]),[installerView?'NE4':'NE4 laut Quelle',r.ne4]].map(([label,value])=><div key={label}><small>{t(label)}</small><strong>{value||t("Nicht hinterlegt")}</strong></div>)}</div>
+ <div className="ops-detail-grid">{[['Ort / PLZ',[r.postcode,r.city].filter(Boolean).join(' ')],...(me.role==='admin'?[]:contactFields.map(([key,label])=>[label,r[key]])),...(hasPlanProject(r.project)?[]:[['NVT / GVS',r.nvt]]),...(installerView&&r.project==='Belm-Vehrte'&&matchingConnectionPlan(r)?.belm?[]:[[installerView?'Pipe laut Quelle':'Rohrfarbe',installerView?pipeValue(r.pipe||''):r.pipe],[installerView?'Wohneinheiten':'Wohneinheiten laut Quelle',r.units]]),[installerView?'NE4':'NE4 laut Quelle',r.ne4]].map(([label,value])=><div key={label}><small>{t(label)}</small><strong>{value||t("Nicht hinterlegt")}</strong></div>)}</div>
  {me.role==='admin'&&<fieldset className="ops-edit-grid"><legend>{t("Kontaktdaten bearbeiten")}</legend>{contactFields.map(([key,label])=><label key={key}>{t(label)}<input type={key==='email'?'email':key==='customer'?'text':'tel'} maxLength={1000} value={contacts[key]} onChange={e=>setContacts({...contacts,[key]:e.target.value})}/></label>)}</fieldset>}
  {!!r.conflicts.length&&<details className="ops-conflicts"><summary>{r.conflicts.length}{t(" Abweichungen zwischen Quellen – prüfen")}</summary>{r.conflicts.map((c,i)=><p key={i}><strong>{c.field}</strong><br/>{c.values.join(' / ')}</p>)}</details>}
- <CableMeasurements values={cable} change={(key,value)=>setCable(old=>({...old,[key]:value}))} units={r.units} pipe={r.pipe} editable={me.canEditStatus}/>
+ <CableMeasurements installerView={installerView} values={cable} change={(key,value)=>setCable(old=>({...old,[key]:value}))} units={r.units} pipe={r.pipe} editable={me.canEditStatus}/>
  <section className="ops-work-result"><h3>{t("Arbeitsergebnis")}</h3><div className="ops-result-buttons">{([['Fertiggestellt','Erledigt'],['Fehlerstelle','Fehlerstelle'],['Offen','Offen'],['Klärung','Klärungsbedarf'],['Storniert','Storniert']] as const).map(([value,label])=><button key={value} disabled={!me.canEditStatus} className={status===value?'selected':''} onClick={()=>chooseResult(value)}>{t(label)}</button>)}</div>
  {findingStatus&&<label className="finding-reason">
   {t(findingStatus==='Fehlerstelle'?'Was ist die Fehlerursache?':'Was muss geklärt werden?')}

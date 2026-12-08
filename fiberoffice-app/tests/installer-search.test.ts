@@ -26,3 +26,10 @@ it('zeigt bei Spontanmontage nur offene Adressen ohne Termin oder hinterlegtes D
  expect(spontaneousJobs(rows,'Recklinghausen-Süd')).toEqual([open]);
  expect(spontaneousJobs(rows,'')).toEqual([]);
 });
+
+it('findet die Pipe-Belegung mit neuen und früheren Bezeichnungen und trennt Nummern',()=>{
+ const r={...address('Offen'),pipe:'Strang 4 Rohr 11 orange'};
+ for(const q of ['Verband 4 Pipe 11 orange','Strang 4 Rohr 11 orange'])expect(matchesInstallerFilters(r,'','Alle Status',q)).toBe(true);
+ expect(matchesInstallerFilters(r,'','Alle Status','Verband 4 Pipe 1')).toBe(false);
+ expect(matchesInstallerFilters({...r,overrides:{...r.overrides,actualPipe:'Verband 2 Pipe 8 rot'}},'','Alle Status','Verband 4 Pipe 8')).toBe(false);
+});

@@ -25,3 +25,14 @@ it('zählt nur tatsächliche Fehlerstellen und trennt Teilleistungen',()=>{
  const page=(pdf.internal as typeof pdf.internal & {pages:string[][]}).pages[1].join('\n');
  expect(page).toContain('(Fehlerstellen)');expect(page).toContain('(1 Adresse)');expect(page).toContain('(Teilweise abgeschlossen)');expect(page).not.toContain('Mehraufwand');
 });
+
+it('übernimmt Verband und Pipe in beide Monteur-PDFs und erhält den Befund im Wortlaut',async()=>{
+ const {makeAppointmentPdf}=await import('../src/operations-export');
+ const r={...row('Fertiggestellt'),date:'2026-12-08',time:'08:00',appointment:'08:00 Uhr',sources:[],pipe:'Strang 4 Rohr 11 orange',note:'Rohr am Haus beschädigt'};
+ const pdfs=[createStatusReport([r],'2026-12-08',true).pdf,await makeAppointmentPdf([r],true)];
+ for(const pdf of pdfs){
+  const text=(pdf.internal as typeof pdf.internal & {pages:string[][]}).pages[1].join('\n');
+  expect(text).toContain('Verband 4 Pipe 11 orange');
+  expect(text).toContain('Rohr am Haus beschädigt');
+ }
+});

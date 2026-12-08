@@ -1,3 +1,4 @@
+import {assignment,listPipeValue} from './installer-pipe';
 import {CabinetRoute} from './JobRoutes';
 import {useInstallerText} from './installer-language';
 import type {ConnectionPlan} from './ConnectionPlan';
@@ -35,9 +36,9 @@ export function BelmDetails({data,network,navigation,compact}:{
         {navigation ? <CabinetRoute location={network.location} project="Belm-Vehrte" network={network}/> : network.location}</p>
         : <p>{t('Schrank und Spleißziel vor Anfahrt klären.')}</p>}
     </div>
-    <div><h3>{t('Rohr und Strang')}</h3>
-      <p>{t('Plan')} · {t('Strang')} {data.strand} · {t('Rohr')} {data.pipe} · {t(data.color)}</p>
-      {data.issue && <p><strong>{t('Angabe von Cem')}</strong> · {t('Strang')} {data.listStrand} · {data.listPipe}<br/>{t('Rohr vor Ort prüfen.')}</p>}
+    <div><h3>{t('Pipe-Belegung')}</h3>
+      <p>{t('Plan')} · {assignment(data.strand,[data.pipe,t(data.color)].filter(Boolean).join(' '))}</p>
+      {data.issue && <p><strong>{t('Angabe von Cem')}</strong> · {assignment(data.listStrand,listPipeValue(data.listPipe))}<br/>{t('Pipe vor Ort prüfen.')}</p>}
     </div>
     <div><h3>{t('Wohneinheiten')} · {units}</h3>
       <p>{t('Hauskabel laut Plan')} · {data.capacity}</p>

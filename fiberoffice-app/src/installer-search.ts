@@ -1,6 +1,7 @@
+import {installerPipes} from './installer-pipe';
 import {appointmentDate,isScheduled, type OperationRecord} from './operations-model';
 import {overviewStatus} from './operations-overview';
-import {matchesOperationSearch} from './operations-search';
+import {matchesOperationSearch,normalizeSearch} from './operations-search';
 
 export const installerStatuses = ['Alle Status', 'Offen', 'Offen · terminiert', 'Offen · ohne Termin', 'Terminiert', 'Fehlerstelle', 'Abgeschlossen', 'Storniert', 'Klärungsbedarf'] as const;
 export type InstallerStatus = typeof installerStatuses[number];
@@ -17,7 +18,13 @@ export function matchesInstallerFilters(record: OperationRecord, project: string
   case 'Abgeschlossen': match = status === 'Fertiggestellt'; break;
   default: match = status === filter;
  }
- return match && matchesOperationSearch(record, query);
+ if(!match)return false;
+ if(!query.trim())return true;
+ const normalized=normalizeSearch(query).replace(/\bstrang\b/g,'verband').replace(/\brohr\b/g,'pipe');
+ const requested=[...normalized.matchAll(/\b(verband|pipe) (\d+)\b/g)].map(m=>m[0]);
+ const values=installerPipes(record).map(p=>normalizeSearch(p.label+' '+(/^\d/.test(p.value)?'Pipe ':'')+p.value));
+ if(requested.length && !values.some(value=>requested.every(term=>(' '+value+' ').includes(' '+term+' '))))return false;
+ return matchesOperationSearch(record,normalized,values)||matchesOperationSearch(record,query);
 }
 
 export function spontaneousJobs(records:OperationRecord[], project:string) {

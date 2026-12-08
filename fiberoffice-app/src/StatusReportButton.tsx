@@ -2,7 +2,7 @@ import {LanguageSwitch,useInstallerText} from './installer-language';
 import {useEffect,useRef,useState} from 'react';
 import type {OperationRecord} from './operations-model';
 
-export function StatusReportButton({records,date,disabled=false}:{records:()=>OperationRecord[]|Promise<OperationRecord[]>;date:string;disabled?:boolean}){
+export function StatusReportButton({records,date,disabled=false,installerView=false}:{records:()=>OperationRecord[]|Promise<OperationRecord[]>;date:string;disabled?:boolean;installerView?:boolean}){
  const t=useInstallerText();
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [url,setUrl]=useState('');
@@ -13,7 +13,7 @@ export function StatusReportButton({records,date,disabled=false}:{records:()=>Op
  useEffect(()=>{if(!file){setUrl('');return;}const href=URL.createObjectURL(file);setUrl(href);return()=>URL.revokeObjectURL(href);},[file]);
  async function generate(){
   setBusy(true);setError('');setFile(null);setPreview('inline');
-  try{const rows=await records();const {createStatusReport}=await import('./status-report');const {pdf,name}=createStatusReport(rows,date);setFile(new File([pdf.output('blob')],name,{type:'application/pdf'}));}
+  try{const rows=await records();const {createStatusReport}=await import('./status-report');const {pdf,name}=createStatusReport(rows,date,installerView);setFile(new File([pdf.output('blob')],name,{type:'application/pdf'}));}
   catch(e){setError(e instanceof Error?e.message:'PDF konnte nicht erstellt werden.');}
   finally{setBusy(false);}
  }

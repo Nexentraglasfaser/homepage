@@ -1,3 +1,4 @@
+import {installerPipes} from './installer-pipe';
 import {useInstallerText} from './installer-language';
 import {useState} from 'react';
 import {Search} from 'lucide-react';
@@ -29,6 +30,7 @@ export function InstallerAddressSearch({records, open}: {records: OperationRecor
    const category = overviewStatus(record);
    return <button className="installer-address" key={record.id} onClick={() => open(record)}>
     <strong>{record.street} {record.number}</strong><span>{record.project} · {record.customer || t("Kontakt offen")}</span>
+    {installerPipes(record).map(p=><small key={p.label}>{t(p.label)} · {p.value}</small>)}
     <small>{category === 'Offen' ? (isScheduled(record) ? t("Offen · terminiert") : t("Offen · ohne Termin")) : t(category)}</small>
    </button>;
   })}

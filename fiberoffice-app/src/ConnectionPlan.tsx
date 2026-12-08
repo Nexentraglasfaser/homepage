@@ -1,3 +1,4 @@
+import {matchingConnectionPlan} from './matching-connection-plan';
 import {BelmDetails, BelmSpliceNotice, type BelmPlan} from './BelmPlan';
 import {useInstallerText} from './installer-language';
 import {CabinetRoute} from './JobRoutes';
@@ -63,19 +64,6 @@ function SpliceDetails({splice, project, candidate, showSource}: {splice?: Conne
       </div>;
     }) : <p>{project === 'Dortmund' ? t("Splitter / Faser offen") : t("MUX / Splitter offen")}</p>}
   </div>;
-}
-
-export function matchingConnectionPlan(record:OperationRecord) {
-  const stored = record.connectionPlan;
-  const house = stored?.documentedHouse;
-  const matchesDocumentedHouse = house && ['street','number','postcode','city'].every(key => {
-    const field = key as keyof typeof house;
-    return Boolean(house[field]) && house[field] === record[field];
-  });
-  const sameAddress = record.reference ? stored?.reference === record.reference : Boolean(
-    record.id && stored?.recordId === record.id && !stored.reference && (stored.officialReference || matchesDocumentedHouse)
-  );
-  return sameAddress && stored?.project === record.project ? stored : undefined;
 }
 
 export function ConnectionDetails({record, compact = false, navigation = false}: {record: OperationRecord; compact?: boolean; navigation?: boolean}) {

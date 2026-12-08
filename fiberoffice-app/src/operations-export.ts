@@ -1,3 +1,4 @@
+import {pipeReport} from './installer-pipe';
 import {appointmentTimeLabel,appointmentNotes,compareAppointments} from './operations-appointments';
 import type {OperationRecord,OperationsData} from './operations-model';
 import {classify,summarizeStatuses,recordNote,appointmentDate,isScheduled,isScheduledGBox} from './operations-model';
@@ -29,7 +30,7 @@ export async function exportOperations(rows:OperationRecord[],data:OperationsDat
  for(let p=1;p<=pdf.getNumberOfPages();p++){pdf.setPage(p);pdf.setFontSize(8);pdf.text(`FiberOffice Connect · ${p} / ${pdf.getNumberOfPages()}`,16,290);}pdf.save(name+'.pdf');
 }
 
-export async function makeAppointmentPdf(records:OperationRecord[]){
+export async function makeAppointmentPdf(records:OperationRecord[],installerView=false){
  const {jsPDF}=await import('jspdf');
  const pdf=new jsPDF(), ordered=[...records].sort(compareAppointments);
  const projects=[...new Set(records.map(r=>r.project))];
@@ -53,7 +54,7 @@ export async function makeAppointmentPdf(records:OperationRecord[]){
   const note=recordNote(r)||'';
   const current=note.split(/\b(?:Bisheriger Verlauf|Bisheriger Vermerk|Historie):/i)[0].trim();
   const location=note.match(/(?:NVT|MVT|GVS)[ -]Standort:\s*([^\n;]+)/i)?.[0].split(/\s+Quelle:/i)[0];
-  const tech=[r.nvt&&'NVT: '+r.nvt,(r.overrides.actualPipe||r.pipe)&&'Rohr: '+(r.overrides.actualPipe||r.pipe),(r.overrides.actualUnits||r.units)&&(r.overrides.actualUnits||r.units)+' WE',r.ne4&&'NE4: '+r.ne4].filter(Boolean).join(' | ');
+  const tech=[r.nvt&&'NVT: '+r.nvt,installerView?pipeReport(r):(r.overrides.actualPipe||r.pipe)&&'Rohr: '+(r.overrides.actualPipe||r.pipe),(r.overrides.actualUnits||r.units)&&(r.overrides.actualUnits||r.units)+' WE',r.ne4&&'NE4: '+r.ne4].filter(Boolean).join(' | ');
   font(9);
   const details=[projects.length>1?r.project:'',r.reference&&'ID '+r.reference,[r.postcode,r.city].filter(Boolean).join(' ')].filter(Boolean).join(' | ');
   const info=[details,[r.customer,r.phone,r.phone2].filter(Boolean).join(' | ')||'Kontakt nicht hinterlegt',tech,location].filter(Boolean).flatMap(t=>wrap(t!,147));

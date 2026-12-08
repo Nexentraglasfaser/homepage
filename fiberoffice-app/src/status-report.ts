@@ -1,3 +1,4 @@
+import {pipeReport} from './installer-pipe';
 import {jsPDF} from 'jspdf';
 import {classify,recordNote,type OperationRecord} from './operations-model';
 import {blownLength,cableValues} from './cable-measurement';
@@ -8,7 +9,7 @@ export function reportState(r:OperationRecord){
  if(status==='Fertiggestellt')return {label:status,ink:'#226641',fill:'#F5F8FB',border:'#AFBFD2'};
  return {label:status==='Teilleistung'?'Teilweise abgeschlossen':status,ink:'#805900',fill:'#FFF8DF',border:'#DBC36D'};
 }
-export function createStatusReport(rows:OperationRecord[],date:string){
+export function createStatusReport(rows:OperationRecord[],date:string,installerView=false){
  if(!rows.length || rows.some(r=>r.project!==rows[0].project))throw Error('Bitte ein Projekt mit Einsätzen auswählen.');
  const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
  const when=new Date(date+'T12:00:00'),short=when.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -36,7 +37,7 @@ export function createStatusReport(rows:OperationRecord[],date:string){
  for(const r of rows){
   const state=reportState(r),c=cableValues(r.overrides),length=blownLength(c.meterStart,c.meterEnd);
   const steps=['Hausbegehung','Hauseinführung','Eingeblasen','Gespleißt','Dokumentiert'].filter((_,i)=>r.overrides.steps?.[i]);
-  const details=[r.customer,r.phone,r.reference&&'ID '+r.reference,r.nvt&&'NVT / GVS: '+r.nvt,(c.actualPipe||r.pipe)&&'Rohr: '+(c.actualPipe||r.pipe),we(r)&&we(r)+' WE',c.actualUnits&&r.units&&'Plan: '+r.units+' WE',c.fiberCount&&c.fiberCount+' Fasern'].filter(Boolean).join(' | ');
+  const details=[r.customer,r.phone,r.reference&&'ID '+r.reference,r.nvt&&'NVT / GVS: '+r.nvt,installerView?pipeReport(r):(c.actualPipe||r.pipe)&&'Rohr: '+(c.actualPipe||r.pipe),we(r)&&we(r)+' WE',c.actualUnits&&r.units&&'Plan: '+r.units+' WE',c.fiberCount&&c.fiberCount+' Fasern'].filter(Boolean).join(' | ');
   const meters=length===null?'':'Eingeblasene Strecke: '+length.toLocaleString('de-DE')+' m';
   const remark=(recordNote(r)||'').split(/Bisheriger Verlauf:/i)[0].trim();
   const sections=[[r.street+' '+r.number+' // '+state.label,true],[details,false],[meters,false],[steps.length?'Bestätigte Schritte: '+steps.join(', '):'',false],[remark,false]] as const;
