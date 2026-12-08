@@ -33,3 +33,13 @@ it('findet die Pipe-Belegung mit neuen und früheren Bezeichnungen und trennt Nu
  expect(matchesInstallerFilters(r,'','Alle Status','Verband 4 Pipe 1')).toBe(false);
  expect(matchesInstallerFilters({...r,overrides:{...r.overrides,actualPipe:'Verband 2 Pipe 8 rot'}},'','Alle Status','Verband 4 Pipe 8')).toBe(false);
 });
+
+it('erkennt frühere Belegungsspalten und Formate, auch mit noch unvollständiger Eingabe',async()=>{
+ const {pipeColumn,pipeValue}=await import('../src/installer-pipe');
+ expect(pipeColumn('Strangfarbe')).toBe('Verband');
+ expect(pipeColumn('Rohrnummer')).toBe('Pipe');
+ expect(pipeColumn('Bemerkung')).toBeUndefined();
+ expect(pipeValue('Strang Nr. 4, Rohr: 11 orange')).toBe('Verband 4 Pipe 11 orange');
+ expect(pipeValue('Verband 4 ')).toBe('Verband 4 ');
+ expect(pipeValue('Leerrohr beschädigt')).toBe('Leerrohr beschädigt');
+});

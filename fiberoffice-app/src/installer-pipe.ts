@@ -3,7 +3,16 @@ import type {OperationRecord} from './operations-model';
 
 // Apply this only to dedicated pipe fields; notes and source documents retain their wording.
 export function pipeValue(value:string) {
-  return value.trim().replace(/\bStrang(?=\s+\d)/gi,'Verband').replace(/\bRohr(?=\s+\d)/gi,'Pipe');
+  return value.replace(/\b(Strang|Rohr)\s*(?:Nr\.?\s*)?[:#-]?\s*(?=\d)/gi,
+    (_,term:string)=>term.toLowerCase()==='strang'?'Verband ':'Pipe ')
+    .replace(/(\bVerband \d+)\s*[,;/·]\s*(?=Pipe \d)/gi,'$1 ');
+}
+
+// History rows carry the column names of the source sheet.
+const columns:Record<string,string>={strang:'Verband',strangfarbe:'Verband',strangnummer:'Verband',rohr:'Pipe',rohrnummer:'Pipe',rohrfarbe:'Pipe-Farbe',röhrchen:'Pipe',röhrchenfarbe:'Pipe-Farbe'};
+export function pipeColumn(name:string) {
+  const key=name.trim().toLocaleLowerCase('de');
+  return Object.hasOwn(columns,key) ? columns[key] : undefined;
 }
 
 export function assignment(verband:string,pipe:string) {
