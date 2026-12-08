@@ -1,3 +1,4 @@
+import {BelmSpliceNotice} from './BelmPlan';
 import {useInstallerText} from './installer-language';
 import {PlanValues,type Row} from './SpliceAllocation';
 import {ProjectPicker} from './ProjectPicker';
@@ -53,10 +54,10 @@ function PlanSearch({project,files,belm}:{project:string;belm:boolean;files:File
   finally{if(active)setBusy(false);}})();
   return()=>{active=false;};
  },[project,page,term]);
- return <details><summary>{t("Planbelegung suchen")}</summary><form onSubmit={e=>{e.preventDefault();setPage(0);setTerm(query.trim());}}>
+ return <details><summary>{t(belm?"Frühere Spleißpläne durchsuchen":"Planbelegung suchen")}</summary><form onSubmit={e=>{e.preventDefault();setPage(0);setTerm(query.trim());}}>
  <label>{t("Adresse oder Planposition")}<input value={query} minLength={2} maxLength={120} required onChange={e=>setQuery(e.target.value)}/></label>
  <button>{t("Suchen")}</button></form>{busy?<p>{t("Suche läuft …")}</p>:error?<p role="alert">{t(error)}</p>:term&&<>{rows.length===0&&<p>{t("Keine passende Planposition gefunden.")}</p>}
- {rows.map(r=><article key={r.source_file+r.source_label}><strong>{r.plan_address||t("Planposition ohne Adresse")}</strong>{belm&&<small>{t("Planbelegung · Freigabe und Belegung vor Ort prüfen")}</small>}<PlanValues row={r} belm={belm}/></article>)}
+ {rows.map(r=><article key={r.source_file+r.source_label}><strong>{r.plan_address||t("Planposition ohne Adresse")}</strong>{belm?<small>{t("Archivstand")} · {r.source_label}</small>:<PlanValues row={r}/>}</article>)}
  {files.filter(f=>rows.some(r=>r.source_file===f.id)).map(f=><FileActions key={f.id} file={f}/>)}
  {page>0&&<button onClick={()=>setPage(page-1)}>{t("Zurück")}</button>}{rows.length===25&&<button onClick={()=>setPage(page+1)}>{t("Weitere Planpositionen")}</button>}</>}</details>;
 }
@@ -75,12 +76,13 @@ function FolderList({project,belm}:{project:string;belm:boolean}){
  if(!files.length)return <p>{t("Für dieses Projekt sind noch keine Montageunterlagen freigegeben.")}</p>;
  return <>{files.some(f=>f.installer_folder==='plans')&&<PlanSearch belm={belm} project={project} files={files}/>} {Object.entries(installerFolders).map(([id,label])=>{
   const items=files.filter(f=>f.installer_folder===id);
-  return items.length>0&&<details key={id}><summary>{t(label)} ({items.length})</summary>{items.map(file=><FileActions key={file.id} file={file}/>)}</details>;
+  return items.length>0&&<details key={id}><summary>{t(belm&&id==='plans'?"Frühere Spleißpläne (Archiv)":label)} ({items.length})</summary>{items.map(file=><FileActions key={file.id} file={file}/>)}</details>;
  })}</>;
 }
 export function InstallerDocuments({projects}:{projects:{id:string;name:string}[]}){
  const [chosen,setChosen]=useState('');
  const id=projects.length===1?projects[0].id:projects.some(p=>p.id===chosen)?chosen:'';
  return <section className="installer-docs"><ProjectPicker projects={projects} id={id} onChange={setChosen}/>
+ {projects.some(p=>p.id===id&&p.name==='Belm-Vehrte')&&<BelmSpliceNotice/>}
  {id&&<FolderList belm={projects.some(p=>p.id===id&&p.name==='Belm-Vehrte')} key={id} project={id}/>}</section>;
 }

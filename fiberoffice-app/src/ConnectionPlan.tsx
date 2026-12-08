@@ -1,4 +1,4 @@
-import {BelmDetails, type BelmPlan} from './BelmPlan';
+import {BelmDetails, BelmSpliceNotice, type BelmPlan} from './BelmPlan';
 import {useInstallerText} from './installer-language';
 import {CabinetRoute} from './JobRoutes';
 import {distributorLocation, locationForDistributor} from './distributor-location';
@@ -88,6 +88,7 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
   const location = network ? (!network.location && locationForDistributor(record, network.code)) : distributorLocation(record);
   const documentedSite = network?.location && network.locationStatus === 'verified' && network.locationSource?.trim();
   return <section aria-label={t("Anschlusstechnik")} className="connection-plan">
+    {record.project==='Belm-Vehrte' && <BelmSpliceNotice/>}
     <div><h3>{t("Netzverteiler")}</h3>
       {network ? <>
         <p>{candidate && !documentedSite && t("Vorläufig · ")}{network.code || t("Kennung offen")}</p>
@@ -101,7 +102,7 @@ export function ConnectionDetails({record, compact = false, navigation = false}:
       </> : <p>{record.nvt ? t("Listenangabe · ") + record.nvt : t("Kennung offen")}<br/>
         {location && location !== 'Adresse nicht hinterlegt' ? <>{t("Standorthinweis aus Bestand · ")}{navigation ? <CabinetRoute location={location} project={record.project}/> : location}</> : t("Standortadresse offen")}</p>}
     </div>
-    {!compact && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate} showSource={!navigation}/>
+    {!compact && record.project!=='Belm-Vehrte' && (record.project !== 'Recklinghausen-Süd' || plan?.cassette || plan?.splice) && <><CassetteDetails box={plan?.cassette} candidate={candidate} showSource={!navigation}/>
       <SpliceDetails splice={plan?.splice} project={record.project} candidate={candidate} showSource={!navigation}/></>}
   </section>;
 }

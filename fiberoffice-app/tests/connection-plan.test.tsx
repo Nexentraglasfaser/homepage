@@ -70,7 +70,7 @@ it('binds a documented house without an operator ID to its record and full addre
   }
 });
 
-it('separates a conflicting Belm cabinet from the house, cable capacity and occupied fibers',()=>{
+it('shows the Belm field instruction without presenting archived allocations as verified',()=>{
   const house={street:'Testweg',number:'9',city:'Belm',postcode:'49191'};
   const data={planNvt:'03',listNvt:'07',planSite:'Teststraße 3, 49191 Belm',listSite:'Teststraße 7, 49191 Belm',
     listUnits:'4',planUnits:'2',strand:'1',pipe:'9',color:'türkis',listStrand:'1',listPipe:'rot',issue:'cabinet',
@@ -80,7 +80,8 @@ it('separates a conflicting Belm cabinet from the house, cable capacity and occu
   for(const compact of [false,true]){
     const view=renderToStaticMarkup(<ConnectionDetails record={r} navigation compact={compact}/>);
     for(const text of ['Schrank und Spleißziel vor Anfahrt klären','NVT 03','NVT 07','Hausliste 4 · Plan 2',
-      '6 GF','Belegte HA-Fasern · 1 (1)','MUX / Splitter Nr. 3','Ausgang 8','HK-Faser 2','Typ 2:32'])expect(view).toContain(text);
+      '6 GF','der Reihe nach gespleißt','am Verteiler prüfen'])expect(view).toContain(text);
+    for(const text of ['Belegte HA-Fasern','MUX / Splitter Nr. 3','Ausgang 8','HK-Faser 2','Kassetten laut Plan'])expect(view).not.toContain(text);
     expect(view).not.toContain('google.com/maps');
   }
   expect(html({...r,number:'9a'})).not.toContain('Teststraße 3');

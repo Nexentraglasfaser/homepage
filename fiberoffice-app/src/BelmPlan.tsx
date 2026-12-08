@@ -1,4 +1,3 @@
-import {BelmSplitter} from './BelmSplitter';
 import {CabinetRoute} from './JobRoutes';
 import {useInstallerText} from './installer-language';
 import type {ConnectionPlan} from './ConnectionPlan';
@@ -11,6 +10,15 @@ export type BelmPlan = {
   listSource:string; planSource:string;
 };
 
+export function BelmSpliceNotice() {
+  const t=useInstallerText();
+  return <div className="ops-warning">
+    <strong>{t('Spleißarbeiten in Belm-Vehrte')}</strong>
+    <p>{t('Laut Zeynel wurde hier der Reihe nach gespleißt. Die bisherigen Spleißpläne entfallen für die Ausführung.')}</p>
+    <p>{t('MUX / Splitter, Ausgang, Fasern und Kassetten am Verteiler prüfen. Aus der Reihenfolge allein ergibt sich keine Belegung.')}</p>
+  </div>;
+}
+
 export function BelmDetails({data,network,navigation,compact}:{
   data:BelmPlan; network:ConnectionPlan['network']; navigation:boolean; compact:boolean;
 }) {
@@ -18,7 +26,7 @@ export function BelmDetails({data,network,navigation,compact}:{
   const units=data.listUnits===data.planUnits ? data.planUnits :
     t('Hausliste')+' '+(data.listUnits||t('offen'))+' · '+t('Plan')+' '+data.planUnits;
   return <section aria-label={t('Anschlusstechnik')} className="connection-plan">
-    <BelmSplitter number={data.splitter} outputs={data.outputs.join(', ')} type="2:32" planOnly={data.issue==='cabinet'}/>
+    <BelmSpliceNotice/>
     <div><h3>{t('Netzverteiler')}</h3>
       {data.planNvt!==data.listNvt && <p><strong>{t('Abweichende NVT-Zuordnung')}</strong><br/>
         {t('Hausliste')} · NVT {data.listNvt} · {data.listSite}<br/>
@@ -32,12 +40,7 @@ export function BelmDetails({data,network,navigation,compact}:{
       {data.issue && <p><strong>{t('Angabe von Cem')}</strong> · {t('Strang')} {data.listStrand} · {data.listPipe}<br/>{t('Rohr vor Ort prüfen.')}</p>}
     </div>
     <div><h3>{t('Wohneinheiten')} · {units}</h3>
-      <p>{t('Hauskabel laut Plan')} · {data.capacity}<br/>
-      {t('Belegte HA-Fasern')} · {data.fibers.length} ({data.fibers.join(', ')})</p>
-    </div>
-    <div><h3>{t('Spleißplan')} · NVT {data.planNvt}</h3>
-      <p>{t('HK-Faser')} {data.feed}</p>
-      <p>{t('Kassetten laut Plan')} · A {data.a} / {data.b} · RE {data.re}</p>
+      <p>{t('Hauskabel laut Plan')} · {data.capacity}</p>
     </div>
     {!compact && !navigation && <div><small>{data.planSource} · {data.listSource}</small></div>}
   </section>;
