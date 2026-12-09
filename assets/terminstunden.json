@@ -142,7 +142,6 @@
         "13:00",
         "14:30",
         "15:15",
-        "16:00",
         "17:00"
       ]
     },
@@ -157,9 +156,7 @@
       "notice": "Diese Anfrage gilt für Anschlüsse im Ortsteil Vehrte. Wir gleichen Ihre Adresse mit der Hausanschlussliste ab, bevor wir einen Termin bestätigen.",
       "onlyPlaces": true,
       "starts": [
-        "08:30",
-        "09:30",
-        "10:30"
+        "08:30"
       ]
     }
   },
