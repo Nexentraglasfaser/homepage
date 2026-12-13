@@ -52,7 +52,7 @@ export function isScheduledGBox(r:OperationRecord) {
  return !!appointmentDate(r) && /g[ -]?box/i.test(text) && /geplant|terminiert/i.test(text)
   && !/abgesagt|storno|aufgehoben|nicht geplant|nicht terminiert|neu terminieren|joker|reserve/i.test(text);
 }
-export function isScheduled(r:OperationRecord) {
+function hasPlan(r:OperationRecord) {
  const status=classify(r).status;
  if(status==='Fertiggestellt'||status==='Storniert')return false;
  const text=r.overrides.appointment ?? r.appointment;
@@ -61,12 +61,36 @@ export function isScheduled(r:OperationRecord) {
  return appointmentStatus(text)==='Terminiert' || isScheduledGBox(r)
   || status==='Terminiert';
 }
+const berlinCalendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'});
+export const berlinToday=()=>berlinCalendar.format(new Date());
+
+// Keep the original visit date and its report independent of the current planning queue.
+export function resultDate(r:OperationRecord) {
+ const result=(recordNote(r)||'').match(/(?:^|\n)\s*(\d{1,2})\.(\d{1,2})\.(\d{4}):\s*Arbeitsergebnis:\s*([^.]*)\./i);
+ if(!result || result[4]!==classify(r).status)return '';
+ return result[3]+'-'+result[2].padStart(2,'0')+'-'+result[1].padStart(2,'0');
+}
+export function activeOn(r:OperationRecord,today:string) {
+ const date=appointmentDate(r);
+ if(!date || date<today || !hasPlan(r))return false;
+ const status=classify(r).status;
+ const recorded=resultDate(r);
+ if(recorded && recorded>=date)return false;
+ // A fault stays a fault. Only an explicitly scheduled later visit is active again.
+ if(status==='Fehlerstelle'){
+  const appointment=r.overrides.appointment??r.appointment;
+  if(!appointment.startsWith('Geplanter Termin: '+date+' |'))return false;
+  return !!recorded || appointment.split('\n')[0].endsWith(' · Folgetermin nach Fehlerstelle');
+ }
+ return true;
+}
+export function isScheduled(r:OperationRecord){return activeOn(r,berlinToday());}
 export function matchesStatusFilter(r:OperationRecord,status:string) {
  return !status || classify(r).status===(status==='Intern geplant'?'Terminiert':status);
 }
-export function needsFollowup(r:OperationRecord,today=new Date().toLocaleDateString('sv-SE')) {
+export function needsFollowup(r:OperationRecord,today=berlinToday()) {
  const s=classify(r).status,d=appointmentDate(r);
- return !!d && d<today && (isScheduled(r)||['Intern geplant','Teilleistung'].includes(s));
+ return !!d && d<today && !resultDate(r) && s!=='Fehlerstelle' && (hasPlan(r)||s==='Teilleistung');
 }
 export const recordNote=(r:OperationRecord)=>r.overrides.note ?? r.note;
 export function searchText(r:OperationRecord) {return [r.project,r.reference,r.street,r.number,r.customer,r.email,r.phone,r.phone2,r.nvt,recordNote(r),...r.sources.map(s=>Object.values(s.fields).join(' '))].join(' ').toLocaleLowerCase('de');}

@@ -1,5 +1,5 @@
 import {installerPipes} from './installer-pipe';
-import {appointmentDate,isScheduled, type OperationRecord} from './operations-model';
+import {appointmentDate,classify,isScheduled, type OperationRecord} from './operations-model';
 import {overviewStatus} from './operations-overview';
 import {matchesOperationSearch,normalizeSearch} from './operations-search';
 
@@ -29,6 +29,6 @@ export function matchesInstallerFilters(record: OperationRecord, project: string
 
 export function spontaneousJobs(records:OperationRecord[], project:string) {
  if (!project) return [];
- return records.filter(r => matchesInstallerFilters(r,project,'Offen · ohne Termin','') && !appointmentDate(r))
+ return records.filter(r => matchesInstallerFilters(r,project,'Offen · ohne Termin','') && !appointmentDate(r) && classify(r).status!=='Terminiert')
   .sort((a,b)=>(a.street+' '+a.number).localeCompare(b.street+' '+b.number,'de',{numeric:true}));
 }

@@ -365,5 +365,19 @@
   "Pipe vor Ort": "Sahadaki pipe",
   "Archivstand": "Arşiv kaydı",
   "Frühere Spleißpläne durchsuchen": "Eski ek planlarında ara",
-  "Frühere Spleißpläne (Archiv)": "Eski ek planları (arşiv)"
+  "Frühere Spleißpläne (Archiv)": "Eski ek planları (arşiv)",
+  "Fehlerart": "Arıza türü",
+  "Alle Fehlerarten": "Tüm arıza türleri",
+  "Keine Luft": "Hava geçmiyor",
+  "Kabelstopp": "Kablo durdu",
+  "Pipe fehlt": "Pipe eksik",
+  "Kabel sitzt fest": "Kablo sıkıştı",
+  "Rohrverbindung / Tiefbau": "Boru bağlantısı / altyapı",
+  "Kein Rotlicht": "Kırmızı ışık yok",
+  "Sonstige / unklar": "Diğer / belirsiz",
+  "Gemeldet am": "Bildirim tarihi",
+  "Aktive Termine": "Aktif randevular",
+  "Einsätze insgesamt": "toplam görev",
+  "Folgetermin": "Takip randevusu",
+  "Eine Adresse kann mehrere Fehlerarten haben.": "Bir adreste birden fazla arıza türü olabilir."
 }

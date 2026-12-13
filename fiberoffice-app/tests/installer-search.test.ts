@@ -3,7 +3,7 @@ import {matchesInstallerFilters} from '../src/installer-search';
 import type {OperationRecord,OperationStatus} from '../src/operations-model';
 
 function address(status:OperationStatus, appointment = '', project = 'Recklinghausen-Süd') {
- return {project, street:'Testweg', number:'7', sources:[], overrides:{status}, appointment, date:'',note:''} as unknown as OperationRecord;
+ return {project, street:'Testweg', number:'7', sources:[], overrides:{status}, appointment, date:appointment==='Terminiert'?'2099-12-01':'',note:''} as unknown as OperationRecord;
 }
 it('kombiniert Projekt, offene Adressen ohne Termin und Textsuche',()=>{
  const rows=[address('Offen'),address('Offen','Terminiert'),address('Offen','Termin abgesagt'),address('Fehlerstelle'),address('Fertiggestellt'),address('Offen','','Münster')];
@@ -11,10 +11,10 @@ it('kombiniert Projekt, offene Adressen ohne Termin und Textsuche',()=>{
  expect(matchesInstallerFilters(rows[0],'','Offen','Unbekannt')).toBe(false);
  expect(rows.filter(r=>matchesInstallerFilters(r,'','Alle Status',''))).toHaveLength(6);
 });
-it('unterscheidet offene Termine, terminierte Fehlerstellen und erledigte Anschlüsse mit Alttermin',()=>{
+it('unterscheidet offene Termine, alte Fehlerstellen und erledigte Anschlüsse mit Alttermin',()=>{
  const rows=[address('Offen','Terminiert'),address('Fehlerstelle','Terminiert'),address('Fertiggestellt','Terminiert')];
  expect(rows.filter(r=>matchesInstallerFilters(r,'','Offen · terminiert',''))).toEqual([rows[0]]);
- expect(rows.filter(r=>matchesInstallerFilters(r,'','Terminiert',''))).toEqual(rows.slice(0,2));
+ expect(rows.filter(r=>matchesInstallerFilters(r,'','Terminiert',''))).toEqual([rows[0]]);
  expect(rows.filter(r=>matchesInstallerFilters(r,'','Fehlerstelle',''))).toEqual([rows[1]]);
  expect(rows.filter(r=>matchesInstallerFilters(r,'','Abgeschlossen',''))).toEqual([rows[2]]);
 });
