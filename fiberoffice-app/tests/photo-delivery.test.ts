@@ -46,3 +46,12 @@ describe('Einzelfoto löschen',()=>{
   }
  });
 });
+
+it('bindet eine Teamlöschung an Foto, Mandant, Anschluss und Dateiversion, ohne direkten Speicherzugriff',async()=>{
+ const rpc=vi.fn().mockResolvedValueOnce({data:false}).mockResolvedValueOnce({data:true});
+ const client={rpc} as unknown as SupabaseClient;
+ const item={...photo,teamCapture:'target',receipt:'file',id:'local-job',removing:true};
+ await expect(removeOriginal(item,client)).rejects.toThrow('erneut');
+ await removeOriginal(item,client);
+ expect(rpc.mock.calls).toEqual(Array(2).fill(['ops_remove_registered_photo',{p_tenant:'tenant',p_record:'address',p_file:'file',p_capture:'target'}]));
+});

@@ -338,3 +338,48 @@ it('retains the archived original and retires only the selected installation pho
  expect(await list(24)).toEqual([{path:[id(10),rec,id(852)].join('/'),own:false}]);
  expect(await list(23)).toEqual([{path:[id(10),rec,id(852)].join('/'),own:true}]);
 });
+
+it('allows authorized admins and editing installers to retire another account’s registered image exactly once',async()=>{
+ const migration=(file:string)=>readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8');
+ // This fixture does not install the unrelated splice-register tables.
+ await db.exec(migration('202612030009_document_permissions.sql').split('create or replace function public.ops_splice_plan')[0]+'commit;');
+ await db.exec(migration('202612160001_team_photo_removal.sql'));
+ const rec=(await as(1,"select id from ops_records where project='Duraku' limit 1")).rows[0].id;
+ const email='photo-gu23@test.invalid';
+ const key=id(853),path=[id(10),rec,key].join('/');
+ await as(1,"insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[path,id(1),{mimetype:'image/jpeg',size:2000}]);
+ const file=(await as(1,"select ops_confirm_photo($1,$2,$3,now(),'image.jpg') as id",[id(1),rec,key])).rows[0].id;
+ const erase=(n:number,receipt=file,capture=key,tenant=id(10),record=rec)=>as(n,'select ops_remove_registered_photo($1,$2,$3,$4) as ok',[tenant,record,receipt,capture]);
+ const list=async(n:number)=>(await as(n,'select id from ops_record_photos($1) order by path',[rec])).rows.map(r=>r.id);
+ const other=(await list(23))[0];
+ expect(await list(24)).toEqual([other,file]);
+ await grant('readonly@test.invalid',[id(30)]);
+ for(const n of [24,903,90,4])await expect(erase(n)).rejects.toThrow('Keine Löschberechtigung');
+ await expect(erase(23,file,key,id(11))).rejects.toThrow('Keine Löschberechtigung');
+ await expect(erase(23,file,key,id(10),'unknown')).rejects.toThrow('Keine Löschberechtigung');
+ await expect(erase(23,other,key)).rejects.toThrow('Fotozuordnung');
+ await expect(erase(23,file,id(444))).rejects.toThrow('Fotozuordnung');
+ await grant(email,[]);await expect(erase(23)).rejects.toThrow('Keine Löschberechtigung');
+ await grant(email,[id(30)]);
+ await as(1,'select ops_permissions($1,false)',[email]);await expect(erase(23)).rejects.toThrow('Keine Löschberechtigung');
+ await as(1,'select ops_permissions($1,true)',[email]);
+ await as(1,"select ops_set_area($1,'photos',false)",[email]);await expect(erase(23)).rejects.toThrow('Keine Löschberechtigung');
+ await as(1,"select ops_set_area($1,'photos',true)",[email]);
+ expect(await list(23)).toEqual([other,file]);
+ expect((await erase(23)).rows[0].ok).toBe(true);
+ expect((await erase(23)).rows[0].ok).toBe(true);
+ expect((await erase(1)).rows[0].ok).toBe(true);
+ expect(await list(24)).toEqual([other]);
+ expect((await db.query("select actor_id from ops_audits where after_data->>'fileId'=$1",[file])).rows).toEqual([{actor_id:id(23)}]);
+ expect((await db.query('select name from storage.objects where name=$1',[path])).rows).toHaveLength(1);
+ expect((await db.query('select current_path from private.photo_archive where file_id=$1',[file])).rows).toHaveLength(1);
+ expect((await erase(1,other,id(852))).rows[0].ok).toBe(true);
+ expect(await list(24)).toEqual([]);
+ await as(1,'select ops_archive_restore($1)',[file]);
+ const restored=(await db.query<{restore_path:string}>('select restore_path from private.photo_archive where file_id=$1',[file])).rows[0].restore_path;
+ await db.query('update private.photo_archive_target set worker=$1 where tenant=$2',[id(1),id(10)]);
+ await db.query("insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[restored,id(1),{mimetype:'image/jpeg',size:2000}]);
+ await as(1,"select ops_archive_result($1,$2,$3,null,null,null)",[file,restored,'a'.repeat(64)]);
+ await erase(23);
+ expect(await list(24)).toEqual([file]);
+});

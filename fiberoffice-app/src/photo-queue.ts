@@ -1,7 +1,7 @@
 export const photoChange='fiber-photo-change';
 export type Visit={id:string;address:string;project:string};
 export type Route={owner:string;tenant:string;day:string;visits:Visit[];records?:import("./operations-model").OperationRecord[];me?:Pick<import("./OperationsApp").Me,"email"|"role"|"canEdit"|"canEditStatus"|"areas">;plans?:Record<string,import("./SpliceAllocation").Row[]>};
-export type Capture={id:string;owner:string;tenant:string;record:string;taken:string;name:string;mime:string;original?:Blob;receipt?:string;removing?:boolean;removed?:boolean;error?:string};
+export type Capture={id:string;owner:string;tenant:string;record:string;taken:string;name:string;mime:string;original?:Blob;receipt?:string;teamCapture?:string;removing?:boolean;removed?:boolean;error?:string};
 let opening:Promise<IDBDatabase>|undefined;
 function database(){
  if(!opening) opening=new Promise<IDBDatabase>((resolve,reject)=>{
@@ -70,7 +70,7 @@ export async function enqueue(route:Route,record:string,file:File,native?:{id:st
  globalThis.dispatchEvent(new Event(photoChange));return item.id;
 }
 export async function cacheViewedOriginal(photo:Capture,original:Blob){
- if(!photo.receipt||photo.owner!==localOwner())return;
+ if(!photo.receipt||photo.teamCapture||photo.owner!==localOwner())return;
  const db=await database();
  await new Promise<void>((resolve,reject)=>{
   const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(photo.id);
@@ -88,7 +88,7 @@ export async function requestRemoval(item:Capture){
   const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(item.id);
   req.onsuccess=()=>{const current:Capture=req.result??item;
    if(item.owner!==localOwner()||current.owner!==item.owner||current.record!==item.record||
-      current.tenant!==item.tenant||current.removed||current.removing||
+      current.tenant!==item.tenant||current.teamCapture!==item.teamCapture||current.removed||current.removing||
       (item.receipt&&current.receipt&&item.receipt!==current.receipt)){tx.abort();return;}
    store.put({...current,removing:true,error:undefined});
   };

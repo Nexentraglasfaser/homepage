@@ -2,6 +2,14 @@ import {signatureType} from './image-signature';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {Capture} from './photo-queue';
 export async function removeOriginal(photo:Capture,scoped:SupabaseClient){
+ if(photo.teamCapture){
+  if(!photo.receipt)throw Error('Fotozuordnung fehlt.');
+  const result=await scoped.rpc('ops_remove_registered_photo',{
+   p_tenant:photo.tenant,p_record:photo.record,p_file:photo.receipt,p_capture:photo.teamCapture
+  });
+  if(result.error||result.data!==true)throw result.error||Error('Löschung wird erneut geprüft.');
+  return;
+ }
  const retired=await scoped.rpc('ops_remove_photo',{p_record:photo.record,p_capture:photo.id});
  if(retired.error)throw retired.error;
  // Archived originals are retained. Only clean up a remaining unarchived object.

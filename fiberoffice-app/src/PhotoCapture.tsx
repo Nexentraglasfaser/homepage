@@ -9,7 +9,7 @@ import {flushPhotos,transferEvent} from './photo-transfer';
 declare global {
  interface Window {fiberNativeCamera?:{take:(route:Route,record:string)=>Promise<string>;resume:()=>Promise<void>};}
 }
-export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Route}){
+export function PhotoCapture({record,route=readRoute(),address}:{record:string;route?:Route;address?:string}){
  const t=useInstallerText();
  const [rows,setRows]=useState<Capture[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [choices,setChoices]=useState(false),[,refreshProgress]=useState(0);
@@ -39,7 +39,7 @@ export function PhotoCapture({record,route=readRoute()}:{record:string;route?:Ro
  }}>{t("Kamera öffnen")}</button>:<label>{t("Kamera öffnen")}<input aria-label={t("Kamera öffnen")} type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);void navigator.storage?.persist?.().catch(()=>{});}}/></label>}
  <label>{t("Aus Galerie auswählen")}<input type="file" multiple accept="image/*" disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void take(files);}}/></label></div>}
  {message&&<p role="status">{t(message)}</p>}
- <VisitPhotos key={JSON.stringify([owner,route.tenant,record])} route={route} record={record} rows={rows.filter(p=>p.owner===owner&&p.tenant===route.tenant&&p.record===record)}/>
+ <VisitPhotos address={address} key={JSON.stringify([owner,route.tenant,record])} route={route} record={record} rows={rows.filter(p=>p.owner===owner&&p.tenant===route.tenant&&p.record===record)}/>
  {retry.current.length>0&&!busy&&<><button type="button" onClick={()=>void take(retry.current)}>{t("Speichern erneut versuchen")}</button>{retry.current.map((f,i)=><button type="button" key={i} onClick={()=>saveBlob(f,f.name)}>{t("Original sichern · ")}{f.name}</button>)}</>}
 
  </section>;

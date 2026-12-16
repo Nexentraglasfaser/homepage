@@ -1,3 +1,4 @@
+import {allowedArea} from './area-rights';
 import {canUseInstallerApp} from './installer-access';
 import {useInstallerText} from './installer-language';
 import {Image as ImageIcon,Trash2} from 'lucide-react';
@@ -47,7 +48,7 @@ function ConfirmRemoval({photo,address,cancel,erase}:{photo:Capture;address?:str
   onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)cancel();}}>
   <strong>{t("Foto löschen")}</strong>
   <div className="photo-identity"><Thumbnail photo={photo}/><span>{address&&<strong>{address}<br/></strong>}{photo.name}<br/>{new Date(photo.taken).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</span></div>
-  <p>{photo.receipt?t("Dieses bestätigte Foto auch im Auftraggeberportal löschen?"):t("Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.")}</p>
+  <p>{photo.teamCapture?t("Dieses Foto eines anderen Kontos für alle löschen? Es verschwindet auch aus dem Auftraggeberportal."):photo.receipt?t("Dieses bestätigte Foto auch im Auftraggeberportal löschen?"):t("Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.")}</p>
   {!navigator.onLine&&<p>{t("Offline. Die Löschung wird beim nächsten Verbinden mit der App abgeglichen.")}</p>}
   {failed&&<p role="alert">{t("Löschauftrag konnte nicht auf dem Gerät gesichert werden.")}</p>}
   <button type="button" disabled={busy} onClick={cancel}>{t("Behalten")}</button>
@@ -61,10 +62,10 @@ function guidance(error:string){
  if(/[Ll]eer|[Oo]riginal|50 MiB|Bildformat/.test(error))return '';
  return 'Verbindung prüfen und bei Empfang erneut versuchen.';
 }
-export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:Capture[]}){
+export function VisitPhotos({route,record,rows,address}:{route:Route;record:string;rows:Capture[];address?:string}){
  const t=useInstallerText();
  const [remote,setRemote]=useState<ServerPhoto[]|null>(null),[message,report]=useState('');
- const [view,setView]=useState<{blob:Blob;display:Blob;name:string;photo:Capture;own:boolean}|null>(null),[confirm,ask]=useState<Capture|null>(null);
+ const [view,setView]=useState<{blob:Blob;display:Blob;name:string;photo:Capture}|null>(null),[confirm,ask]=useState<Capture|null>(null);
  const active=useRef(false),opening=useRef(0);
  useEffect(()=>{
   let seq=0,live=true;active.current=true;
@@ -83,15 +84,23 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
   return()=>{clearInterval(timer);live=false;active.current=false;opening.current++;window.removeEventListener('fiber-photo-synced',refresh);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
  },[route.owner,record]);
  const writable=route.me?.canEditStatus&&canUseInstallerApp(route.me.role);
+ const teamAccess=writable&&allowedArea(route.me??null,'photos');
  const removed=new Set(rows.filter(p=>p.removed).map(p=>p.id));
- const byKey=new Map(rows.filter(p=>!p.removed&&(p.removing||!p.receipt||!remote||!navigator.onLine||remote.some(f=>f.id===p.receipt))).map(p=>[p.id,{photo:p,own:true}]));
+ const byKey=new Map<string,{photo:Capture;own:boolean}>();
+ for(const p of rows){
+  if(p.removed)continue;
+  if(!p.removing&&p.receipt&&remote&&!remote.some(f=>f.own&&f.id===p.receipt&&f.path===[p.tenant,p.record,p.id].join('/')))continue;
+  byKey.set(p.id,{photo:p,own:!p.teamCapture});
+ }
  for(const r of remote??[]){
-  const key=r.path.split('/').pop()!;
-  if(removed.has(key)||r.path!==[route.tenant,record,key].join('/'))continue;
-  const local=byKey.get(key);
-  const own=r.own===true&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key);
-  if(local){local.own=own;continue;}
-  byKey.set(key,{photo:{id:key,receipt:r.id,owner:route.owner,tenant:route.tenant,record,name:r.name,mime:r.mime,taken:r.captured_at??r.created_at},own});
+  const capture=r.path.split('/').pop()!;
+  if(r.path!==[route.tenant,record,capture].join('/'))continue;
+  const own=r.own===true;
+  // A second account on the same phone must never overwrite the uploader's local capture.
+  const key=own?capture:['team',route.owner,route.tenant,record,r.id,capture].join(':');
+  if(removed.has(key)||byKey.has(key))continue;
+  byKey.set(key,{photo:{id:key,receipt:r.id,owner:route.owner,tenant:route.tenant,record,
+   teamCapture:own?undefined:capture,name:r.name,mime:r.mime,taken:r.captured_at??r.created_at},own});
  }
  async function open(p:Capture,own:boolean){
   const current=++opening.current;
@@ -105,13 +114,23 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
     if(own&&active.current&&current===opening.current)void cacheViewedOriginal(p,image.original).catch(()=>{});
    }
    if(active.current&&current===opening.current&&route.owner===localOwner()){
-    setView({blob:image.original,display:image.display,name:p.name,photo:p,own});report('');
+    setView({blob:image.original,display:image.display,name:p.name,photo:p});report('');
    }
   }catch{if(active.current&&current===opening.current)report(navigator.onLine?'Das Original konnte nicht geöffnet werden. Bitte bei Empfang erneut antippen.':'Dieses Original lässt sich offline nicht öffnen. Bei Empfang erneut antippen.');}
  }
+ // A colleague can retire a photo while its viewer or confirmation is open.
+ useEffect(()=>{
+  if(!remote)return;
+  const absent=(p:Capture)=>p.receipt&&!remote.some(f=>f.id===p.receipt&&f.path===[p.tenant,p.record,p.teamCapture??p.id].join('/'));
+  if(view&&absent(view.photo))setView(null);
+  if(confirm&&absent(confirm))ask(null);
+ },[remote,view,confirm]);
  function canRemove(p:Capture){
   const current=byKey.get(p.id);
-  return Boolean(writable&&current?.own&&!current.photo.removing&&(!p.receipt||p.receipt===current.photo.receipt));
+  if(!writable||!current||current.photo.removing||p.receipt!==current.photo.receipt)return false;
+  const valid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  if(current.own)return valid.test(p.id);
+  return Boolean(teamAccess&&p.receipt&&p.teamCapture&&valid.test(p.teamCapture)&&valid.test(p.receipt));
  }
  function promptRemoval(photo:Capture){
   opening.current++;report('');ask(photo);
@@ -136,7 +155,7 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
   </article>;
  })}
  {message&&<p role="status">{t(message)}</p>}
- {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{view.own&&canRemove(view.photo)&&<button type="button" onClick={()=>promptRemoval(view.photo)}>{t("Foto löschen")}</button>}</OriginalPhoto>}
- {confirm&&canRemove(confirm)&&<ConfirmRemoval photo={byKey.get(confirm.id)!.photo} address={route.visits.find(v=>v.id===record)?.address} cancel={()=>ask(null)} erase={erase}/>}
+ {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{canRemove(view.photo)&&<button type="button" onClick={()=>promptRemoval(view.photo)}>{t("Foto löschen")}</button>}</OriginalPhoto>}
+ {confirm&&canRemove(confirm)&&<ConfirmRemoval photo={byKey.get(confirm.id)!.photo} address={address??route.visits.find(v=>v.id===record)?.address} cancel={()=>ask(null)} erase={erase}/>}
  </div>;
 }
