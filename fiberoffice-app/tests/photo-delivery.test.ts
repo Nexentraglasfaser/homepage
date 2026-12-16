@@ -1,6 +1,6 @@
 import {describe,expect,it,vi} from 'vitest';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {sendOriginal} from '../src/photo-delivery';
+import {sendOriginal,removeOriginal} from '../src/photo-delivery';
 import type {Capture} from '../src/photo-queue';
 
 const photo:Capture={id:'capture',owner:'owner',tenant:'tenant',record:'address',taken:'2026-12-03T08:00:00Z',name:'Bild.png',mime:'',original:new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)])};
@@ -24,5 +24,25 @@ describe('Bestehende Offlineaufnahmen',()=>{
   const upload=vi.fn(),rpc=vi.fn().mockResolvedValue({data:'receipt'}),client={storage:{from:()=>({upload})},rpc} as unknown as SupabaseClient;
   expect(await sendOriginal({...photo,error:'Verbindung unterbrochen'},client,'test',config,()=>{})).toBe('receipt');
   expect(upload).not.toHaveBeenCalled();
+ });
+});
+
+describe('Einzelfoto löschen',()=>{
+ it('belässt das bestätigte Archivobjekt im geschützten Speicher',async()=>{
+  const rpc=vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({data:true});
+  await removeOriginal(photo,{rpc} as unknown as SupabaseClient);
+  expect(rpc.mock.calls).toEqual(['ops_remove_photo','ops_photo_removed'].map(name=>[name,{p_record:photo.record,p_capture:photo.id}]));
+ });
+ it('räumt nur die zusätzlich zu entfernende Datei auf und wartet auf die Bestätigung',async()=>{
+  const remove=vi.fn().mockResolvedValue({});
+  const rpc=vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({data:false}).mockResolvedValueOnce({data:false});
+  await expect(removeOriginal(photo,{rpc,storage:{from:()=>({remove})}} as unknown as SupabaseClient)).rejects.toThrow('erneut');
+  expect(remove.mock.calls).toEqual([[['tenant/address/capture']]]);
+ });
+ it('bricht bei fehlender Freigabe und verlorener Antwort vor dem Speicherzugriff ab',async()=>{
+  for(const first of [{error:Error('Rechte')},{}]){
+   const rpc=vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce({error:Error('Abbruch')});
+   await expect(removeOriginal(photo,{rpc} as unknown as SupabaseClient)).rejects.toThrow(/Rechte|Abbruch/);
+  }
  });
 });

@@ -1,5 +1,6 @@
+import {canUseInstallerApp} from './installer-access';
 import {useInstallerText} from './installer-language';
-import {Image as ImageIcon} from 'lucide-react';
+import {Image as ImageIcon,Trash2} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {operationsClient,readPrivateFile} from './operations-client';
 import {cacheViewedOriginal,displayPhotoError,localOwner,requestRemoval,type Capture,type Route} from './photo-queue';
@@ -33,6 +34,26 @@ function Thumbnail({photo}:{photo:Capture}){
  },[photo.id,photo.receipt,hasLocal,remote,online]);
  return <span className="photo-thumb" ref={ref}>{url&&!failed?<img src={url} alt="" onError={()=>{if(hasLocal&&!remote)setRemote(true);else setFailed(true);}}/>:<span aria-label={failed?t("Vorschau nicht verfügbar"):t("Vorschau wird geladen")}><ImageIcon aria-hidden="true"/></span>}</span>;
 }
+function ConfirmRemoval({photo,address,cancel,erase}:{photo:Capture;address?:string;cancel:()=>void;erase:()=>Promise<void>}){
+ const t=useInstallerText(),dialog=useRef<HTMLDialogElement>(null);
+ const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+ useEffect(()=>{dialog.current?.showModal();},[]);
+ async function submit(){
+  if(busy)return;
+  setBusy(true);
+  try{await erase();}catch{setFailed(true);setBusy(false);}
+ }
+ return <dialog ref={dialog} className="photo-confirm" role="alertdialog" aria-label={t("Löschung bestätigen")}
+  onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)cancel();}}>
+  <strong>{t("Foto löschen")}</strong>
+  <div className="photo-identity"><Thumbnail photo={photo}/><span>{address&&<strong>{address}<br/></strong>}{photo.name}<br/>{new Date(photo.taken).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</span></div>
+  <p>{photo.receipt?t("Dieses bestätigte Foto auch im Auftraggeberportal löschen?"):t("Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.")}</p>
+  {!navigator.onLine&&<p>{t("Offline. Die Löschung wird beim nächsten Verbinden mit der App abgeglichen.")}</p>}
+  {failed&&<p role="alert">{t("Löschauftrag konnte nicht auf dem Gerät gesichert werden.")}</p>}
+  <button type="button" disabled={busy} onClick={cancel}>{t("Behalten")}</button>
+  <button className="photo-erase" type="button" disabled={busy} onClick={()=>void submit()}>{t("Ja, dieses Foto löschen")}</button>
+ </dialog>;
+}
 function guidance(error:string){
  if(/No content provided/i.test(error))return 'Der Speicher hat keine Bilddaten erhalten. Bei Empfang erneut versuchen.';
  if(/JWT|Anmeld|401/i.test(error))return 'Anmeldung abgleichen und bei Empfang erneut versuchen.';
@@ -53,7 +74,7 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
    try{const c=await operationsClient(),r=await c.rpc('ops_record_photos',{p_record:record});
     if(live&&stamp===seq&&route.owner===localOwner()){
      if(!r.error)setRemote(r.data??[]);
-     else if(r.status===401||r.status===403){setRemote([]);setView(null);opening.current++;}
+     else if(r.status===401||r.status===403){setRemote([]);setView(null);ask(null);opening.current++;}
     }
    }catch{/* Local originals are usable offline. */}
   };
@@ -61,11 +82,16 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
   const timer=setInterval(check,15000);void refresh();window.addEventListener('fiber-photo-synced',refresh);window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
   return()=>{clearInterval(timer);live=false;active.current=false;opening.current++;window.removeEventListener('fiber-photo-synced',refresh);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
  },[route.owner,record]);
+ const writable=route.me?.canEditStatus&&canUseInstallerApp(route.me.role);
  const removed=new Set(rows.filter(p=>p.removed).map(p=>p.id));
  const byKey=new Map(rows.filter(p=>!p.removed&&(p.removing||!p.receipt||!remote||!navigator.onLine||remote.some(f=>f.id===p.receipt))).map(p=>[p.id,{photo:p,own:true}]));
  for(const r of remote??[]){
   const key=r.path.split('/').pop()!;
-  if(!removed.has(key)&&!byKey.has(key))byKey.set(key,{photo:{id:key,receipt:r.id,owner:route.owner,tenant:route.tenant,record,name:r.name,mime:r.mime,taken:r.captured_at??r.created_at},own:r.own});
+  if(removed.has(key)||r.path!==[route.tenant,record,key].join('/'))continue;
+  const local=byKey.get(key);
+  const own=r.own===true&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key);
+  if(local){local.own=own;continue;}
+  byKey.set(key,{photo:{id:key,receipt:r.id,owner:route.owner,tenant:route.tenant,record,name:r.name,mime:r.mime,taken:r.captured_at??r.created_at},own});
  }
  async function open(p:Capture,own:boolean){
   const current=++opening.current;
@@ -83,24 +109,34 @@ export function VisitPhotos({route,record,rows}:{route:Route;record:string;rows:
    }
   }catch{if(active.current&&current===opening.current)report(navigator.onLine?'Das Original konnte nicht geöffnet werden. Bitte bei Empfang erneut antippen.':'Dieses Original lässt sich offline nicht öffnen. Bei Empfang erneut antippen.');}
  }
+ function canRemove(p:Capture){
+  const current=byKey.get(p.id);
+  return Boolean(writable&&current?.own&&!current.photo.removing&&(!p.receipt||p.receipt===current.photo.receipt));
+ }
+ function promptRemoval(photo:Capture){
+  opening.current++;report('');ask(photo);
+ }
  async function erase(){
-  if(!confirm)return;
-  try{await requestRemoval(confirm);setView(null);setRemote(old=>(old??[]).filter(f=>f.id!==confirm.receipt));ask(null);void flushPhotos().catch(()=>{});}
-  catch{report('Löschauftrag konnte nicht auf dem Gerät gesichert werden.');}
+  if(!confirm||!canRemove(confirm))throw Error();
+  await requestRemoval(confirm);
+  if(active.current){setView(null);ask(null);}
+  void flushPhotos(confirm.id).catch(()=>{if(active.current)report('Erneuter Versuch fehlgeschlagen.');});
  }
  function close(){ask(null);setView(null);}
  const visible=[...byKey.values()];
  return <div className="visit-photos"><p role="status">{visible.filter(v=>!v.photo.receipt&&!v.photo.removing).length}{t(" ausstehend · ")}{visible.filter(v=>v.photo.receipt&&!v.photo.removing).length}{t(" vom Server bestätigt")}</p>{visible.map(({photo:p,own})=>{
   const progress=transferStatus(p.id);
-  return <article key={p.id} aria-label={p.name}><button className="photo-tile" type="button" disabled={p.removing} onClick={()=>void open(p,own)} aria-label={t("Foto öffnen · ")+p.name}>
+  return <article key={p.id} aria-label={p.name}><div className="photo-row">
+  <button className="photo-tile" type="button" disabled={p.removing} onClick={()=>void open(p,own)} aria-label={t("Foto öffnen · ")+p.name}>
   <Thumbnail photo={p}/><span><strong>{p.name}</strong><small>{p.removing?t("Löschung vorgemerkt"):p.receipt?t("Vom Server bestätigt"):t(progress||'')||(!navigator.onLine?t("Offline auf diesem Gerät"):p.error?t("Übertragung ausstehend"):t("Lokal gespeichert"))}</small></span></button>
-  {p.error&&!p.receipt&&!p.removing&&<div className="photo-failure"><small role="status">{t(displayPhotoError(p.error))} {t(guidance(p.error))}</small>
+  {canRemove(p)&&<button type="button" className="photo-delete" aria-label={t("Foto löschen")+' · '+p.name} onClick={()=>promptRemoval(p)}><Trash2 size={17} aria-hidden="true"/>{t("Löschen")}</button>}
+  </div>
+  {p.error&&(!p.receipt||p.removing)&&<div className="photo-failure"><small role="status">{p.removing?t("Löschung noch nicht bestätigt. Verbindung und Berechtigung prüfen."):t(displayPhotoError(p.error))+' '+t(guidance(p.error))}</small>
    <button type="button" onClick={()=>void flushPhotos(p.id).catch(()=>report('Erneuter Versuch fehlgeschlagen.'))}>{t("Erneut versuchen")}</button></div>}
   </article>;
  })}
  {message&&<p role="status">{t(message)}</p>}
- {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{view.own&&(confirm?<div role="alertdialog" aria-label={t("Löschung bestätigen")}>
- <p>{rows.find(p=>p.id===confirm.id)?.receipt||confirm.receipt?t("Dieses bestätigte Foto auch im Auftraggeberportal löschen?"):t("Dieses Foto hat noch keine Serverbestätigung. Beim Löschen kann die einzige Kopie verloren gehen.")}</p>
- <button type="button" onClick={()=>ask(null)}>{t("Behalten")}</button><button type="button" onClick={()=>void erase()}>{t("Ja, dieses Foto löschen")}</button></div>:<button type="button" onClick={()=>ask(view.photo)}>{t("Foto löschen")}</button>)}</OriginalPhoto>}
+ {view&&<OriginalPhoto blob={view.blob} display={view.display} name={view.name} close={close}>{view.own&&canRemove(view.photo)&&<button type="button" onClick={()=>promptRemoval(view.photo)}>{t("Foto löschen")}</button>}</OriginalPhoto>}
+ {confirm&&canRemove(confirm)&&<ConfirmRemoval photo={byKey.get(confirm.id)!.photo} address={route.visits.find(v=>v.id===record)?.address} cancel={()=>ask(null)} erase={erase}/>}
  </div>;
 }

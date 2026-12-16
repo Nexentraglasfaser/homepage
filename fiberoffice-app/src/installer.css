@@ -53,8 +53,16 @@
 .original-viewport {height:60vh;height:60dvh;overflow:auto;touch-action:none;overscroll-behavior:contain;background:#182331;cursor:grab;}
 .original-viewport img {display:block;max-width:none!important;max-height:none!important;height:auto;user-select:none;}
 .visit-photos article {padding:8px 0;border-bottom:1px solid #d5deeb;overflow-wrap:anywhere;}
-.visit-photos article div,.visit-photos [role="alertdialog"] {display:flex;flex-wrap:wrap;gap:8px;}
-.visit-photos [role="alertdialog"] p {width:100%;}
+.visit-photos .photo-failure {display:flex;flex-wrap:wrap;gap:8px;}
+.visit-photos .photo-row,.photo-identity {display:flex;align-items:center;gap:8px;}
+.visit-photos .photo-row .photo-tile {min-width:0;flex:1;gap:8px;}
+.photo-tile span,.photo-identity span {min-width:0;overflow-wrap:anywhere;white-space:normal;}
+.visit-photos button.photo-delete {display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;width:auto;color:#9e2525;background:white;border:1px solid #e3bdbd;font-size:13px;padding:6px 8px;min-height:44px;}
+.visit-photos dialog.photo-confirm {width:min(360px,calc(100vw - 32px));max-height:90dvh;box-sizing:border-box;padding:18px;border:0;border-radius:14px;color:#173656;overflow:auto;overflow-wrap:anywhere;}
+.photo-confirm::backdrop {background:#0d1e38a8;}
+.photo-confirm .photo-identity {margin-top:14px;font-size:14px;}
+.photo-confirm button {width:100%;margin-top:8px;min-height:44px;}
+.photo-confirm button.photo-erase {background:#a22224;border-color:#a22224;color:white;white-space:normal;}
 
 .installer-nav button{flex:1;min-width:0;width:auto;flex-direction:column;gap:3px;font-size:.8rem}
 .installer-docs label,.installer-docs select{display:block;width:100%}

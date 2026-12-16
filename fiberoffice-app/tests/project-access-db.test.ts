@@ -305,3 +305,36 @@ it('retiring a photo is owner-only and fences off late uploads and registrations
  const late=id(99);await erase(1,late);
  await expect(as(1,"insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[[id(10),rec,late].join('/'),id(1),{mimetype:'image/jpeg',size:10}])).rejects.toThrow();
 });
+
+it('retains the archived original and retires only the selected installation photo after checking current rights',async()=>{
+ await db.exec('create schema vault;create table vault.decrypted_secrets(id uuid,decrypted_secret text);alter table storage.objects add column created_at timestamptz default now();');
+ await db.exec(readFileSync(new URL('../supabase/migrations/202612030003_photo_archive.sql',import.meta.url),'utf8'));
+ await db.query('insert into private.photo_archive_target(tenant) values($1)',[id(10)]);
+ const rec=(await as(1,"select id from ops_records where project='Duraku' limit 1")).rows[0].id;
+ const email='photo-gu23@test.invalid';
+ await grant('photo-gu24@test.invalid',[id(30)]);
+ for(const key of [id(851),id(852)]){
+  await as(23,"insert into storage.objects(bucket_id,name,owner_id,metadata) values('operations-files',$1,$2,$3)",[[id(10),rec,key].join('/'),id(23),{mimetype:'image/jpeg',size:2000}]);
+  await as(23,"select ops_confirm_photo($1,$2,$3,'2026-12-16T10:00:00Z','image.jpg')",[id(23),rec,key]);
+ }
+ const erase=(n:number)=>as(n,'select ops_remove_photo($1,$2)',[rec,id(851)]);
+ const list=async(n:number)=>(await as(n,'select path,own from ops_record_photos($1) order by path',[rec])).rows;
+ expect(await list(24)).toHaveLength(2);
+ await expect(erase(24)).rejects.toThrow();
+ await expect(erase(1)).rejects.toThrow();
+ await grant(email,[]);
+ await expect(erase(23)).rejects.toThrow();
+ await grant(email,[id(30)]);
+ await as(1,'select ops_permissions($1,false)',[email]);
+ await expect(erase(23)).rejects.toThrow();
+ await as(1,'select ops_permissions($1,true)',[email]);
+ expect(await list(23)).toHaveLength(2);
+ await erase(23);await erase(23);
+ expect((await as(23,'select ops_photo_removed($1,$2) ok',[rec,id(851)])).rows[0].ok).toBe(true);
+ const path=[id(10),rec,id(851)].join('/');
+ expect((await db.query('select current_path from private.photo_archive where current_path=$1',[path])).rows).toHaveLength(1);
+ expect((await db.query('select name from storage.objects where name=$1',[path])).rows).toHaveLength(1);
+ expect((await as(24,'select name from storage.objects where name=$1',[path])).rows).toHaveLength(0);
+ expect(await list(24)).toEqual([{path:[id(10),rec,id(852)].join('/'),own:false}]);
+ expect(await list(23)).toEqual([{path:[id(10),rec,id(852)].join('/'),own:true}]);
+});

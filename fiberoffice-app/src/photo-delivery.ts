@@ -4,11 +4,17 @@ import type {Capture} from './photo-queue';
 export async function removeOriginal(photo:Capture,scoped:SupabaseClient){
  const retired=await scoped.rpc('ops_remove_photo',{p_record:photo.record,p_capture:photo.id});
  if(retired.error)throw retired.error;
+ // Archived originals are retained. Only clean up a remaining unarchived object.
+ const removed=()=>scoped.rpc('ops_photo_removed',{p_record:photo.record,p_capture:photo.id});
+ const initial=await removed();
+ if(initial.error)throw initial.error;
+ if(initial.data===true)return;
+ if(initial.data!==false)throw Error('Löschung wird erneut geprüft.');
  const path=[photo.tenant,photo.record,photo.id].join('/');
  const result=await scoped.storage.from('operations-files').remove([path]);
  if(result.error)throw result.error;
- const check=await scoped.rpc('ops_photo_removed',{p_record:photo.record,p_capture:photo.id});
- if(check.error||!check.data)throw check.error||Error('Löschung wird erneut geprüft.');
+ const check=await removed();
+ if(check.error||check.data!==true)throw check.error||Error('Löschung wird erneut geprüft.');
 }
 export async function sendOriginal(photo:Capture,scoped:SupabaseClient,token:string,config:{supabaseUrl:string;supabaseKey:string},activity:(id:string,text:string)=>void){
  const original=photo.original!;

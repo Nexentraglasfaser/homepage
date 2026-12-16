@@ -87,7 +87,9 @@ export async function requestRemoval(item:Capture){
  await new Promise<void>((resolve,reject)=>{
   const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(item.id);
   req.onsuccess=()=>{const current:Capture=req.result??item;
-   if(current.owner!==item.owner||current.record!==item.record){tx.abort();return;}
+   if(item.owner!==localOwner()||current.owner!==item.owner||current.record!==item.record||
+      current.tenant!==item.tenant||current.removed||current.removing||
+      (item.receipt&&current.receipt&&item.receipt!==current.receipt)){tx.abort();return;}
    store.put({...current,removing:true,error:undefined});
   };
   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
@@ -107,14 +109,14 @@ export async function deliver(owner:string,send:SendPhoto,remove:(p:Capture)=>Pr
   const photo=await new Promise<Capture>((resolve,reject)=>{
    const req=db.transaction('photos').objectStore('photos').get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
-  if(!photo||photo.removed||(!photo.removing&&(photo.receipt||!photo.original)))continue;
+  if(!photo||photo.owner!==owner||photo.removed||(!photo.removing&&(photo.receipt||!photo.original)))continue;
   let receipt:string|undefined,error:string|undefined;
   try{if(photo.removing){await remove(photo);}else receipt=await send(photo);if(!photo.removing&&!receipt)throw Error('Serverbestätigung fehlt.');}
   catch(e){error=displayPhotoError((e as Error)?.message||'Übertragung unterbrochen');if(photo.error===error)continue;}
   // Re-read inside the write transaction: an older failure must never undo another tab's receipt.
   await new Promise<void>((resolve,reject)=>{
    const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos'),req=store.get(id);
-   req.onsuccess=()=>{const current:Capture=req.result;if(!current||Boolean(current.removing)!==Boolean(photo.removing))return;
+   req.onsuccess=()=>{const current:Capture=req.result;if(!current||current.removed||current.owner!==photo.owner||current.tenant!==photo.tenant||current.record!==photo.record||Boolean(current.removing)!==Boolean(photo.removing))return;
     if(photo.removing&&!error)store.put({...current,original:undefined,receipt:undefined,removed:true,removing:false,error:undefined});
     else if(receipt)store.put({...current,receipt,error:undefined});
     else if(!current.receipt||current.removing)store.put({...current,error});};
