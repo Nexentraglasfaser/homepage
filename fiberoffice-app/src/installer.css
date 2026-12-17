@@ -185,3 +185,18 @@ html.installer-viewport,
 .installer-main .ops-job-expanded { padding: .7rem .8rem; border-top: 1px solid #dce5f2; }
 
 .installer-main .ops-job-expanded > .primary { width: 100%; min-height: 46px; }
+
+.installer-shell .installer-cable {
+  box-sizing:border-box; display:grid; grid-template-columns: minmax(0,1fr) auto;
+  align-items:center; gap:3px 8px; width:100%; min-width:0; margin:9px 0;
+  padding:10px 12px; border-radius:9px; border-left:4px solid #06776e;
+  color:#07514d; background:#e9f8f4; text-align:left; font-size:14px;
+  font-weight:600; line-height:1.35; white-space:normal; overflow-wrap:anywhere;
+}
+.installer-shell .installer-cable.needs-review { color:#713c05; background:#fff5da; border-color:#c27710; }
+.installer-shell .installer-cable strong { color:inherit; font-size:17px; font-weight:800; white-space:nowrap; }
+.installer-shell .installer-cable small { grid-column:1/-1; color:inherit; font-size:13px; font-weight:500; }
+.installer-shell .installer-address .installer-cable { margin:0; }
+@media (max-width:370px) {
+  .installer-shell .installer-cable { grid-template-columns:minmax(0,1fr); }
+}

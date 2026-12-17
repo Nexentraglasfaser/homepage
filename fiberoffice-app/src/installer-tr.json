@@ -383,5 +383,17 @@
   "Aktive Termine": "Aktif randevular",
   "Einsätze insgesamt": "toplam görev",
   "Folgetermin": "Takip randevusu",
-  "Eine Adresse kann mehrere Fehlerarten haben.": "Bir adreste birden fazla arıza türü olabilir."
+  "Eine Adresse kann mehrere Fehlerarten haben.": "Bir adreste birden fazla arıza türü olabilir.",
+  "Zu verwendendes Kabel": "Kullanılacak kablo",
+  "Fasern": "fiber",
+  "Prüfen": "Kontrol edin",
+  "Baufreigabe offen": "İnşaat onayı bekleniyor",
+  "Vor Ausführung prüfen": "Uygulamadan önce kontrol edin",
+  "Technischer Hinweis": "Teknik not",
+  "Vorgabe für Förderadressen": "Destekli adresler için kural",
+  "Vorgabe für reguläre Adressen": "Standart adresler için kural",
+  "Kabelfasern laut Plan": "Plandaki kablo kapasitesi",
+  "Anschlusszuordnung prüfen": "Bağlantıyı doğrulayın",
+  "Keine eindeutige Kabelvorgabe": "Kablo bilgisi eksik",
+  "Kabelangaben nicht eindeutig": "Kablo bilgileri belirsiz"
 }
